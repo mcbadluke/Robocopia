@@ -1,0 +1,20 @@
+name: Prove su Windows
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet build src/Robocopia -c Release
+      - name: Prove con il Robocopy vero
+        run: dotnet run --project prove/Robocopia.Prove -c Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Robocopia
+          path: |
+            src/Robocopia/bin/Release/net48/Robocopia.exe
+            LICENSE
+            README.md

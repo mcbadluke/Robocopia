@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET Framework 4.8 è già incluso in Windows 11: basta il solo .exe, senza installare altro. -->
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>robocopia.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Robocopia</Product>
+    <AssemblyTitle>Robocopia</AssemblyTitle>
+    <Description>Interfaccia grafica in italiano per Robocopy</Description>
+    <Copyright>Licenza MIT. Ispirato a CopyFolderTool di biteworks</Copyright>
+    <DebugType>none</DebugType>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Resource Include="robocopia.ico" />
+  </ItemGroup>
+</Project>
