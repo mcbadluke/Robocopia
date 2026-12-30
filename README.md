@@ -41,10 +41,9 @@ Tema chiaro o scuro, colore principale e contrasto elevato seguono le impostazio
 
 ## Protezioni
 
-- `/MIR`, `/PURGE` e `/MOVE` non sono disponibili e vengono rifiutati anche se scritti nei campi di testo.
-- Lo spostamento (`/MOV`) chiede conferma ogni volta e non viene mai ricordato. Le cartelle vuote restano nell'origine.
+- **Niente viene mai cancellato dalla destinazione.** Le opzioni di Robocopy che lo fanno (`/MIR` e `/PURGE`) non ci sono, e vengono rifiutate anche se scritte nei campi di testo.
+- **Dall'origine si elimina solo se scegli "Sposta invece di copiare"**, e solo i file già copiati. Va attivato e confermato ogni volta. La struttura delle cartelle resta nell'origine, anche se vuota: Robocopia usa `/MOV`, che sposta i file, e non `/MOVE`, che elimina anche le cartelle.
 - Se in destinazione ci sono file più recenti degli originali, lo segnala prima di sovrascriverli e propone di conservarli.
-- I file presenti solo in destinazione non vengono mai toccati.
 - Rifiuta una destinazione che coincide con l'origine o ne fa parte.
 - Il PC si spegne solo se la copia finisce senza errori, dopo 60 secondi in cui si può annullare.
 
