@@ -230,7 +230,7 @@ namespace Robocopia
                 dati.Visibility = Visibility.Visible;
                 var orologio = Stopwatch.StartNew();
                 Riepilogo r = await Task.Run(() => Operazione.Copia(o, Impostazioni.Registri,
-                    SulloSchermo(p => MostraAvanzamento(p, a, orologio.Elapsed)), _annulla.Token));
+                    SulloSchermo(p => MostraAvanzamento(p, a, orologio.Elapsed)), _annulla.Token, a.RimastiAMeta));
                 Impostazioni.SfoltisciRegistri();
                 MostraRiepilogo(o, r);
                 // Si spegne solo se è andato tutto bene: mai dopo un errore o un annullamento.
@@ -375,7 +375,8 @@ namespace Robocopia
             var righe = a.NonLeggibili.Concat(a.Voci.Select(v => new Fallito
             {
                 Percorso = v.Percorso,
-                Motivo = (v.Stato == StatoFile.Nuovo ? "Nuovo" : v.Stato == StatoFile.Sostituisce ? "Sostituisce quello in destinazione" : "Sostituisce un file PIÙ RECENTE")
+                Motivo = (v.Stato == StatoFile.Nuovo ? "Nuovo" : v.Stato == StatoFile.Sostituisce ? "Sostituisce quello in destinazione"
+                    : v.Stato == StatoFile.RimastoAMeta ? "Rifà un file rimasto a metà" : "Sostituisce un file PIÙ RECENTE")
                     + ", " + Dimensione(v.Dimensione),
             })).ToList();
             if (righe.Count > 0)

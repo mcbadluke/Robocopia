@@ -9,7 +9,7 @@ using System.Threading;
 
 namespace Robocopia.Motore
 {
-    public enum StatoFile { Nuovo, Sostituisce, SostituiscePiuRecente }
+    public enum StatoFile { Nuovo, Sostituisce, RimastoAMeta, SostituiscePiuRecente }
 
     public class VoceAnteprima
     {
@@ -27,6 +27,8 @@ namespace Robocopia.Motore
         public int PiuRecentiInDestinazione;
         public long BytePiuRecenti;
         public bool Annullata;
+        /// <summary>File in destinazione rimasti a metà in una copia precedente: vanno ricopiati anche se sembrano più recenti.</summary>
+        public List<string> RimastiAMeta = new List<string>();
         /// <summary>Le prime voci, da mostrare a schermo; i conteggi invece sono completi.</summary>
         public List<VoceAnteprima> Voci = new List<VoceAnteprima>();
         public List<Fallito> NonLeggibili = new List<Fallito>();
@@ -78,18 +80,47 @@ namespace Robocopia.Motore
         public static Anteprima Analizza(OpzioniCopia o, string cartellaRegistri, Action<Avanzamento> progresso, CancellationToken annulla)
         {
             Directory.CreateDirectory(cartellaRegistri);
+            // Due file distinti: rileggere quello della prima ricerca falserebbe i conteggi della seconda.
             string registro = Path.Combine(cartellaRegistri, "anteprima-" + Guid.NewGuid().ToString("N") + ".tmp");
+            string registroRicerca = registro + "2";
             var a = new Anteprima();
             bool destinazioneEsiste = Directory.Exists(Percorsi.Esteso(o.Destinazione));
+            var interruzioni = Interruzione.Leggi(cartellaRegistri);
+            Func<string, bool> aMeta = p => interruzioni.Count > 0 && interruzioni.Any(i => i.RimastoAMeta(p, InDestinazione(o, p)));
             try
             {
+                if (o.SoloPiuRecenti && destinazioneEsiste
+                    && interruzioni.Any(i => Percorsi.Contiene(i.Destinazione, o.Destinazione) || Percorsi.Contiene(o.Destinazione, i.Destinazione)))
+                {
+                    // Con /XO Robocopy non elencherebbe i file a metà, che sembrano più recenti: li si cerca prima senza.
+                    o.SoloPiuRecenti = false;
+                    try
+                    {
+                        Risultato c = Esegui(o, true, registroRicerca, l => l.NuovoFile += (p, dim) =>
+                        {
+                            if (!aMeta(p)) return;
+                            a.File++;
+                            a.Byte += dim;
+                            a.RimastiAMeta.Add(InDestinazione(o, p));
+                            a.Voci.Add(new VoceAnteprima { Percorso = Percorsi.Relativo(o.Origine, p), Dimensione = dim, Stato = StatoFile.RimastoAMeta });
+                        }, progresso, annulla);
+                        if (c.Annullato) { a.Annullata = true; return a; }
+                    }
+                    finally { o.SoloPiuRecenti = true; }
+                }
                 Risultato r = Esegui(o, true, registro, l => l.NuovoFile += (p, dim) =>
                 {
-                    a.File++;
-                    a.Byte += dim;
                     var stato = StatoFile.Nuovo;
                     if (destinazioneEsiste) stato = Confronta(p, InDestinazione(o, p));
-                    if (stato != StatoFile.Nuovo) a.Sostituiti++;
+                    if (stato != StatoFile.Nuovo && aMeta(p))
+                    {
+                        if (o.SoloPiuRecenti) return; // Già contato sopra.
+                        stato = StatoFile.RimastoAMeta;
+                        a.RimastiAMeta.Add(InDestinazione(o, p));
+                    }
+                    a.File++;
+                    a.Byte += dim;
+                    if (stato == StatoFile.Sostituisce || stato == StatoFile.SostituiscePiuRecente) a.Sostituiti++;
                     if (stato == StatoFile.SostituiscePiuRecente) { a.PiuRecentiInDestinazione++; a.BytePiuRecenti += dim; }
                     // I file più recenti in destinazione sono quelli che si rischia di perdere: vanno mostrati per primi.
                     if (stato == StatoFile.SostituiscePiuRecente || a.Voci.Count < Anteprima.MassimoVoci)
@@ -106,19 +137,32 @@ namespace Robocopia.Motore
             }
             finally
             {
-                try { File.Delete(registro); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                foreach (string f in new[] { registro, registroRicerca })
+                    try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
         }
 
-        public static Riepilogo Copia(OpzioniCopia o, string cartellaRegistri, Action<Avanzamento> progresso, CancellationToken annulla)
+        public static Riepilogo Copia(OpzioniCopia o, string cartellaRegistri, Action<Avanzamento> progresso, CancellationToken annulla,
+            IEnumerable<string> rimastiAMeta = null)
         {
             Directory.CreateDirectory(cartellaRegistri);
             string registro = Path.Combine(cartellaRegistri,
                 "Robocopia_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture) + ".log");
             FileAttributes? prima = Attributi(o.Destinazione);
             var orologio = Stopwatch.StartNew();
+            foreach (string f in rimastiAMeta ?? new string[0]) Interruzione.SegnaDaRicopiare(f);
+            Interruzione appunto = Interruzione.Inizia(cartellaRegistri, o.Destinazione, registro);
             Risultato r = Esegui(o, false, registro, null, progresso, annulla);
             orologio.Stop();
+            if (r.Annullato || r.Codice < 0 || r.Codice > 16)
+            {
+                appunto.Interrotta();
+                // Il file in corso è tra gli ultimi del registro: si segna subito, senza aspettare la prossima copia.
+                foreach (string p in r.Registro.Ultimi)
+                    if (appunto.RimastoAMeta(p, InDestinazione(o, p))) Interruzione.SegnaDaRicopiare(InDestinazione(o, p));
+            }
+            else if (r.Codice < 16) appunto.Conclusa(cartellaRegistri);
+            else appunto.Interrotta();
             if (Percorsi.RadiceDisco(o.Origine) && !Percorsi.RadiceDisco(o.Destinazione))
                 RendiVisibile(o.Destinazione, prima);
             Riepilogo s = Riassumi(o, r);
@@ -158,14 +202,14 @@ namespace Robocopia.Motore
                 bool annullato = false;
                 while (!processo.WaitForExit(150))
                 {
+                    if (coda.Leggi(lettore) && progresso != null)
+                        progresso(new Avanzamento { File = lettore.FileIniziati, Byte = lettore.ByteElaborati, FileCorrente = lettore.FileCorrente });
                     if (annulla.IsCancellationRequested && !annullato)
                     {
                         try { processo.Kill(); annullato = true; }
                         catch (InvalidOperationException) { }
                         catch (System.ComponentModel.Win32Exception) { }
                     }
-                    if (coda.Leggi(lettore) && progresso != null)
-                        progresso(new Avanzamento { File = lettore.FileIniziati, Byte = lettore.ByteElaborati, FileCorrente = lettore.FileCorrente });
                 }
                 processo.WaitForExit();
                 coda.Leggi(lettore);

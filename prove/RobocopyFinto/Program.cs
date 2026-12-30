@@ -18,9 +18,6 @@ static class Finto
     static StreamWriter _log;
     static string _da, _a;
 
-    [DllImport("kernel32.dll")]
-    static extern bool SetFileTime(Microsoft.Win32.SafeHandles.SafeFileHandle f, IntPtr creazione, IntPtr accesso, ref long scrittura);
-
     static int Main(string[] args)
     {
         List<string> elenco = null; string log = null;
@@ -100,13 +97,12 @@ static class Finto
                 using (var i = new FileStream(da, FileMode.Open, FileAccess.Read, FileShare.Read))
                 using (var o = new FileStream(a, FileMode.Create))
                 {
+                    // Come Robocopy: spazio riservato subito e data attuale finché la copia non è completa.
+                    o.SetLength(lung);
                     var b = new byte[1 << 20]; int n; long fatti = 0;
                     while ((n = i.Read(b, 0, b.Length)) > 0)
                     {
                         o.Write(b, 0, n); fatti += n;
-                        // Come Robocopy: finché la copia non è completa il file porta la data 1980.
-                        o.Flush(); long d1980 = new DateTime(1980, 1, 2, 0, 0, 0, DateTimeKind.Utc).ToFileTimeUtc();
-                        SetFileTime(o.SafeFileHandle, IntPtr.Zero, IntPtr.Zero, ref d1980);
                         if (_lento > 0) Thread.Sleep(_lento);
                         if (!Op.Contains("/NP")) _log.Write((100.0 * fatti / lung).ToString("0.0").PadLeft(5) + "%  \r");
                     }

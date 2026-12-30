@@ -34,6 +34,8 @@ namespace Robocopia.Motore
         public readonly List<ErroreRobocopy> Errori = new List<ErroreRobocopy>();
         /// <summary>Le righe della tabella finale: cartelle, file, byte. Colonne: totale, copiati, saltati, non corrispondenti, falliti, extra.</summary>
         public readonly List<long[]> Totali = new List<long[]>();
+        /// <summary>Gli ultimi file iniziati: in una copia interrotta, quelli a metà sono qui.</summary>
+        public readonly Queue<string> Ultimi = new Queue<string>();
         public event Action<string, long> NuovoFile;
 
         public string FileCorrente { get; private set; }
@@ -97,6 +99,8 @@ namespace Robocopia.Motore
                 }
                 _bytePrecedenti += _dimensioneCorrente;
                 FileCorrente = percorso;
+                Ultimi.Enqueue(percorso);
+                if (Ultimi.Count > 32) Ultimi.Dequeue();
                 _dimensioneCorrente = dimensione;
                 PercentualeFile = _parallelo ? 100 : 0;
                 if (NuovoFile != null) NuovoFile(percorso, dimensione);

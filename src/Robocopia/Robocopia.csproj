@@ -9,7 +9,7 @@
     <Prefer32Bit>false</Prefer32Bit>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>robocopia.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>Robocopia</Product>
     <AssemblyTitle>Robocopia</AssemblyTitle>
     <Description>Interfaccia grafica in italiano per Robocopy</Description>

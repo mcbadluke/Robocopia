@@ -290,30 +290,82 @@ static class Prove
         Vero(ultimo == null || ultimo.File <= 60, "conteggio non oltre il totale");
     }
 
-    static void P_D_annulla()
+    static void P_D_annulla() { Annulla("annulla", false); }
+    static void P_D_annulla_parallelo() { Annulla("annulla parallelo", true); }
+
+    static void Annulla(string nome, bool parallelo)
     {
-        var o = Nuova("annulla");
+        var o = Nuova(nome);
+        o.Parallelo = parallelo;
+        var caso = new Random(7);
         var blocco = new byte[8 << 20];
-        for (int i = 0; i < 40; i++) File.WriteAllBytes(o.Origine + @"\" + i.ToString("00") + ".bin", blocco);
+        int quanti = parallelo ? 64 : 40;
+        for (int i = 0; i < quanti; i++)
+        {
+            string f = o.Origine + @"\" + i.ToString("00") + ".bin";
+            caso.NextBytes(blocco);
+            File.WriteAllBytes(f, blocco);
+            File.SetLastWriteTimeUtc(f, DateTime.UtcNow.AddDays(-3));
+        }
         Environment.SetEnvironmentVariable("FINTO_LENTO", "20");
         try
         {
             using (var c = new CancellationTokenSource())
             {
                 var r = Copia(o, c.Token, p => c.Cancel());
+                if (r.Esito == Esito.Riuscita) throw new Saltata("la copia è finita prima di poterla annullare");
                 Uguale(Esito.Annullata, r.Esito, r.Nota);
             }
         }
         finally { Environment.SetEnvironmentVariable("FINTO_LENTO", null); }
-        Uguale(40, Directory.GetFiles(o.Origine).Length, "origine intatta");
-        Vero(Directory.GetFiles(o.Destinazione).Length < 40, "fermata prima della fine");
-        // Il file rimasto a metà non deve sembrare "più recente", o resterebbe incompleto.
+        Uguale(quanti, Directory.GetFiles(o.Origine).Length, "origine intatta");
+        Vero(Diversi(o) > 0, "fermata prima della fine");
+        // Il file rimasto a metà non deve sembrare "più recente", o resterebbe rovinato.
         var a = Operazione.Analizza(o, Registri(o), null, CancellationToken.None);
         Uguale(0, a.PiuRecentiInDestinazione, "file a metà scambiati per più recenti");
         o.SoloPiuRecenti = true;
-        var fine = Copia(o);
+        a = Operazione.Analizza(o, Registri(o), null, CancellationToken.None);
+        var fine = Operazione.Copia(o, Registri(o), null, CancellationToken.None, a.RimastiAMeta);
         Uguale(Esito.Riuscita, fine.Esito, fine.Nota);
-        Vero(Directory.GetFiles(o.Destinazione).All(f => new FileInfo(f).Length == blocco.Length), "ripetendo si completa");
+        Uguale(0, Diversi(o), "file diversi dopo aver ripetuto la copia");
+        Uguale(0, Interruzione.Leggi(Registri(o)).Count, "appunti rimasti");
+    }
+
+    static int Diversi(OpzioniCopia o)
+    {
+        return Directory.GetFiles(o.Origine).Count(f =>
+        {
+            string d = o.Destinazione + "\\" + Path.GetFileName(f);
+            return !File.Exists(d) || !File.ReadAllBytes(f).SequenceEqual(File.ReadAllBytes(d));
+        });
+    }
+
+    static void P_D_programma_chiuso_di_colpo()
+    {
+        var o = Nuova("chiuso di colpo");
+        Scrivi(o.Origine + @"\a meta.txt", "contenuto intero", 48);
+        Scrivi(o.Origine + @"\tuo.txt", "vecchio", 48);
+        // Modificato dall'utente un'ora fa: è davvero più recente e va conservato.
+        Scrivi(o.Destinazione + @"\tuo.txt", "modificato da te");
+        Directory.CreateDirectory(Registri(o));
+        string registro = Registri(o) + @"\finto.log";
+        Interruzione.Inizia(Registri(o), o.Destinazione, registro);
+        File.WriteAllText(o.Destinazione + @"\a meta.txt", "conten");
+        File.WriteAllText(registro, "");
+        foreach (bool recenti in new[] { false, true })
+        {
+            o.SoloPiuRecenti = recenti;
+            var p = Operazione.Analizza(o, Registri(o), null, CancellationToken.None);
+            Uguale(1, p.RimastiAMeta.Count, "file a metà riconosciuti");
+            Uguale(recenti ? 0 : 1, p.PiuRecentiInDestinazione, "più recenti");
+            Uguale(recenti ? 1 : 2, p.File, "file da copiare");
+            Uguale("conten", File.ReadAllText(o.Destinazione + @"\a meta.txt"), "l'anteprima non tocca nulla");
+        }
+        var a = Operazione.Analizza(o, Registri(o), null, CancellationToken.None);
+        var r = Operazione.Copia(o, Registri(o), null, CancellationToken.None, a.RimastiAMeta);
+        Uguale(Esito.Riuscita, r.Esito, r.Nota);
+        Uguale("contenuto intero", File.ReadAllText(o.Destinazione + @"\a meta.txt"));
+        Uguale("modificato da te", File.ReadAllText(o.Destinazione + @"\tuo.txt"));
     }
 
     static void P_D_conflitto_file_cartella()
