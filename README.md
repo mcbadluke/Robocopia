@@ -4,6 +4,10 @@ Interfaccia grafica in italiano per Robocopy, per Windows 11. Un solo file, `Rob
 
 ![Robocopia con tema chiaro e scuro](docs/robocopia.png)
 
+## Scarica
+
+Scarica lo zip dalla [pagina delle versioni](https://github.com/mcbadluke/Robocopia/releases/latest), estrai tutto e apri `Robocopia.exe`.
+
 ## Uso
 
 1. Scegli o trascina origine e destinazione. Con **Copia anche la cartella** attivo, `C:\Foto` copiata in `D:\Backup` finisce in `D:\Backup\Foto`; se lo disattivi, il contenuto finisce direttamente in `D:\Backup`. Sotto l'interruttore leggi dove finiranno i file.
