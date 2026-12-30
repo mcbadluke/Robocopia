@@ -40,6 +40,8 @@ namespace Robocopia
             SourceInitialized += (s, e) => Tema.VestiFinestra(this);
             SystemEvents.UserPreferenceChanged += TemaCambiato;
             Closed += (s, e) => SystemEvents.UserPreferenceChanged -= TemaCambiato;
+            Scorrimento.Attiva(scorriOpzioni);
+            Scorrimento.Attiva(elenco);
             _pronta = true;
             AggiornaMenu();
             Aggiorna();

@@ -241,6 +241,22 @@
     </Setter>
   </Style>
 
+  <Style TargetType="ToolTip">
+    <Setter Property="Foreground" Value="{DynamicResource Testo}"/>
+    <Setter Property="FontFamily" Value="/Caratteri/#Kode Mono, Segoe UI"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="HasDropShadow" Value="False"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToolTip">
+          <Border Background="{DynamicResource Pannello}" BorderBrush="{DynamicResource BordoForte}" BorderThickness="1" Padding="10,6">
+            <ContentPresenter/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style TargetType="ScrollBar">
     <Setter Property="Width" Value="12"/>
     <Setter Property="Template">

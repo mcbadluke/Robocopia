@@ -16,7 +16,7 @@
           <Button x:Name="btnAnteprima" DockPanel.Dock="Right" Margin="0,0,8,0" Content="Ante_prima" Click="MostraAnteprima"
                   ToolTip="Mostra che cosa verrebbe copiato, senza toccare alcun file"/>
         </DockPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-14,0" Padding="0,0,14,0">
+        <ScrollViewer x:Name="scorriOpzioni" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-14,0" Padding="0,0,14,0">
           <StackPanel>
             <Border Style="{StaticResource Riquadro}">
               <StackPanel>
@@ -139,7 +139,7 @@
             <ListBox x:Name="elenco" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Testo}" Padding="0,4" Margin="0,0,2,4"
                      AutomationProperties.LabeledBy="{Binding ElementName=titoloElenco}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                     VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
               <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
                   <Setter Property="AutomationProperties.Name" Value="{Binding Percorso}"/>
