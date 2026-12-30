@@ -21,11 +21,11 @@ namespace Robocopia.Motore
         {
             string p = (testo ?? "").Trim().Trim('"').Trim().Replace('/', '\\');
             if (p.Length == 0)
-                throw new ErroreUtente("Indica la cartella di " + nomeCampo + ".");
+                throw new ErroreUtente(Lingua.T("perc.manca", nomeCampo));
             if (p.StartsWith(@"\\?\") || p.StartsWith(@"\\.\"))
-                throw new ErroreUtente("Il percorso di " + nomeCampo + " non può iniziare con \\\\?\\ o \\\\.\\.");
+                throw new ErroreUtente(Lingua.T("perc.prefisso", nomeCampo));
             if (p.IndexOfAny(new[] { '"', '<', '>', '|', '*', '?' }) >= 0 || p.Any(char.IsControl))
-                throw new ErroreUtente("Il percorso di " + nomeCampo + " contiene caratteri non ammessi.");
+                throw new ErroreUtente(Lingua.T("perc.caratteri", nomeCampo));
 
             string radice, resto;
             bool rete = p.StartsWith(@"\\");
@@ -33,7 +33,7 @@ namespace Robocopia.Motore
             {
                 string[] parti = p.Substring(2).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
                 if (parti.Length < 2)
-                    throw new ErroreUtente("Il percorso di rete di " + nomeCampo + " deve avere la forma \\\\server\\condivisione.");
+                    throw new ErroreUtente(Lingua.T("perc.rete", nomeCampo));
                 radice = @"\\" + parti[0] + "\\" + parti[1];
                 resto = string.Join("\\", parti.Skip(2));
             }
@@ -41,12 +41,12 @@ namespace Robocopia.Motore
             {
                 bool disco = p.Length >= 2 && p[1] == ':' && ((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z'));
                 if (!disco || (p.Length > 2 && p[2] != '\\'))
-                    throw new ErroreUtente("Scrivi il percorso completo di " + nomeCampo + ", per esempio D:\\Backup.");
+                    throw new ErroreUtente(Lingua.T("perc.completo", nomeCampo));
                 radice = char.ToUpperInvariant(p[0]) + ":\\";
                 resto = p.Substring(2);
             }
             if (resto.Contains(":"))
-                throw new ErroreUtente("Il percorso di " + nomeCampo + " contiene caratteri non ammessi.");
+                throw new ErroreUtente(Lingua.T("perc.caratteri", nomeCampo));
 
             var segmenti = new List<string>();
             foreach (string s in resto.Split('\\'))
@@ -55,7 +55,7 @@ namespace Robocopia.Motore
                 if (s == "..")
                 {
                     if (segmenti.Count == 0)
-                        throw new ErroreUtente("Il percorso di " + nomeCampo + " non è valido.");
+                        throw new ErroreUtente(Lingua.T("perc.invalido", nomeCampo));
                     segmenti.RemoveAt(segmenti.Count - 1);
                 }
                 else segmenti.Add(s);
@@ -108,19 +108,19 @@ namespace Robocopia.Motore
         public static void Verifica(string origine, string destinazione)
         {
             if (!Directory.Exists(Esteso(origine)))
-                throw new ErroreUtente("La cartella di origine non esiste o non è raggiungibile:\n" + origine);
+                throw new ErroreUtente(Lingua.T("ver.origine", origine));
             if (File.Exists(Esteso(destinazione)))
-                throw new ErroreUtente("La destinazione è un file, non una cartella:\n" + destinazione);
+                throw new ErroreUtente(Lingua.T("ver.file", destinazione));
             if (string.Equals(origine, destinazione, StringComparison.OrdinalIgnoreCase))
-                throw new ErroreUtente("Origine e destinazione sono la stessa cartella.");
+                throw new ErroreUtente(Lingua.T("ver.stessa"));
             if (Contiene(origine, destinazione))
-                throw new ErroreUtente("La destinazione si trova dentro l'origine: la copia includerebbe sé stessa.\nScegli una destinazione esterna.");
+                throw new ErroreUtente(Lingua.T("ver.dentro"));
             if (Contiene(destinazione, origine)
                 && Directory.Exists(Esteso(ConBarra(origine) + Relativo(destinazione, origine))))
-                throw new ErroreUtente("Con queste cartelle la copia sovrascriverebbe file dell'origine.\nScegli un'altra destinazione.");
+                throw new ErroreUtente(Lingua.T("ver.sovrascrive"));
             string radice = destinazione.StartsWith(@"\\") ? null : destinazione.Substring(0, 3);
             if (radice != null && !Directory.Exists(radice))
-                throw new ErroreUtente("Il disco di destinazione " + radice + " non è disponibile.");
+                throw new ErroreUtente(Lingua.T("ver.disco", radice));
         }
     }
 }

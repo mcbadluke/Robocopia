@@ -132,7 +132,7 @@ namespace Robocopia.Motore
                     .GroupBy(e => e.Percorso, StringComparer.OrdinalIgnoreCase)
                     .Select(g => new Fallito { Percorso = g.Key, Motivo = Motivi.Testo(g.Last().Codice) }).ToList();
                 if (!r.Annullato && (r.Codice < 0 || r.Codice >= 16))
-                    throw new ErroreUtente("Robocopy non è riuscito ad analizzare le cartelle.\n" + Dettaglio(r));
+                    throw new ErroreUtente(Lingua.T("rc.analisi", Dettaglio(r)));
                 return a;
             }
             finally
@@ -240,7 +240,7 @@ namespace Robocopia.Motore
             }
             if (r.Annullato && l.FileCorrente != null && !o.Parallelo && !Completato(o, l.FileCorrente)
                 && !s.Falliti.Any(f => string.Equals(f.Percorso, l.FileCorrente, StringComparison.OrdinalIgnoreCase)))
-                s.Falliti.Add(new Fallito { Percorso = l.FileCorrente, Motivo = "Interrotto, forse incompleto in destinazione" });
+                s.Falliti.Add(new Fallito { Percorso = l.FileCorrente, Motivo = Lingua.T("rc.interrotto") });
 
             if (tabella)
             {
@@ -259,7 +259,7 @@ namespace Robocopia.Motore
             if (r.Annullato)
             {
                 s.Esito = Esito.Annullata;
-                if (o.Parallelo) s.Nota = "Gli ultimi file in corso possono essere incompleti in destinazione: ripeti la copia per completarli.";
+                if (o.Parallelo) s.Nota = Lingua.T("rc.parallelo");
             }
             else if (r.Codice < 0 || r.Codice >= 16)
             {
@@ -270,12 +270,12 @@ namespace Robocopia.Motore
             {
                 s.Esito = Esito.ConErrori;
                 if (s.Falliti.Count == 0 || nonCopiati > s.Falliti.Count)
-                    s.Nota = "Robocopy segnala " + Math.Max(1, nonCopiati) + " elementi non copiati: controlla anche il registro.";
+                    s.Nota = Lingua.N("rc.non.copiati", Math.Max(1, nonCopiati));
             }
             else if ((r.Codice & 4) != 0 || conflitti > 0)
             {
                 s.Esito = Esito.ConErrori;
-                s.Nota = "Alcuni elementi non sono stati copiati perché in destinazione c'è un file dove servirebbe una cartella, o viceversa. Controlla il registro.";
+                s.Nota = Lingua.T("rc.conflitto");
             }
             else s.Esito = Esito.Riuscita;
             return s;
@@ -336,7 +336,7 @@ namespace Robocopia.Motore
         {
             var e = r.Registro.Errori.LastOrDefault();
             if (e != null) return Motivi.Testo(e.Codice) + (e.Percorso != null ? "\n" + e.Percorso : "");
-            return "Codice di uscita " + r.Codice + (r.Uscita.Length > 0 ? "\n" + r.Uscita.Trim() : "");
+            return Lingua.T("rc.uscita", r.Codice) + (r.Uscita.Length > 0 ? "\n" + r.Uscita.Trim() : "");
         }
 
         static FileAttributes? Attributi(string cartella)

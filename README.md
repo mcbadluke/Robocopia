@@ -1,6 +1,8 @@
 # Robocopia
 
-Interfaccia grafica in italiano per Robocopy, per Windows 11. Si può installare oppure usare senza installazione: è un solo file, `Robocopia.exe`.
+[English](README.en.md)
+
+Interfaccia grafica per Robocopy, per Windows 11, in italiano, inglese, spagnolo, francese e tedesco. Si può installare oppure usare senza installazione: è un solo file, `Robocopia.exe`.
 
 ![Robocopia con tema chiaro e scuro](docs/robocopia.png)
 
@@ -19,6 +21,10 @@ Dalla [pagina delle versioni](https://github.com/mcbadluke/Robocopia/releases/la
 4. Alla fine il riepilogo elenca i file non riusciti, con il motivo.
 
 Il programma non è firmato: al primo avvio Windows può mostrare "PC protetto da Windows". Scegli *Ulteriori informazioni*, poi *Esegui comunque*.
+
+## Lingua
+
+Al primo avvio Robocopia usa la lingua di Windows, o l'inglese se non è tra le cinque disponibili. Si cambia dal pulsante con il mappamondo, in basso; cambia anche la voce del tasto destro. Il registro delle copie lo scrive Robocopy, nella lingua di Windows; lo stesso vale per il testo degli errori di Windows meno comuni.
 
 ## Impostazioni predefinite
 
@@ -76,7 +82,9 @@ dotnet run --project prove/Robocopia.Prove -c Release
 
 Per creare l'installatore, dopo aver compilato, serve [NSIS](https://nsis.sourceforge.io) 3: `makensis installatore/robocopia.nsi`. Il risultato è nella cartella `pacchetto`.
 
-Le prove usano solo una cartella nuova dentro `%TEMP%`, una chiave di registro propria e una lettera di disco virtuale libera; alla fine eliminano tutto. Richiedono circa 1 GB libero. La versione 1.1.1 le supera tutte e 23 su Windows 11 in italiano. `prove/RobocopyFinto` imita Robocopy per lavorare su Linux con Wine: non va distribuito e non sostituisce le prove su Windows.
+Tutti i testi sono in `src/Robocopia/Motore/Testi.cs`, con le cinque lingue affiancate: correzioni alle traduzioni sono benvenute.
+
+Le prove usano solo una cartella nuova dentro `%TEMP%`, una chiave di registro propria e una lettera di disco virtuale libera; alla fine eliminano tutto. Richiedono circa 1 GB libero. La versione 1.1.1 superava su Windows 11 in italiano tutte le 23 prove di allora. `prove/RobocopyFinto` imita Robocopy per lavorare su Linux con Wine: non va distribuito e non sostituisce le prove su Windows.
 
 ## Origine e licenza
 

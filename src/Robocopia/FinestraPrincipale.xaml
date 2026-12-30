@@ -1,7 +1,7 @@
 <Window x:Class="Robocopia.FinestraPrincipale"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Robocopia" Width="760" Height="670" MinWidth="600" MinHeight="460"
+        Title="Robocopia" Width="760" Height="670" MinWidth="680" MinHeight="460"
         WindowStartupLocation="CenterScreen" Icon="robocopia.ico"
         Background="{DynamicResource Sfondo}" Foreground="{DynamicResource Testo}"
         FontFamily="/Caratteri/#Kode Mono, Segoe UI" FontSize="13" UseLayoutRounding="True" Closing="InChiusura">
@@ -11,10 +11,16 @@
       <!-- Preparazione -->
       <DockPanel x:Name="vistaPreparazione">
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
-          <Button x:Name="btnPredefinite" Style="{StaticResource Leggero}" Content="_Ripristina predefinite" Click="RipristinaPredefinite"/>
-          <Button x:Name="btnAvvia" DockPanel.Dock="Right" Style="{StaticResource Principale}" MinWidth="140" Content="Avvia copia" Click="Avvia"/>
-          <Button x:Name="btnAnteprima" DockPanel.Dock="Right" Margin="0,0,8,0" Content="Ante_prima" Click="MostraAnteprima"
-                  ToolTip="Mostra che cosa verrebbe copiato, senza toccare alcun file"/>
+          <Button x:Name="btnPredefinite" Style="{StaticResource Leggero}" Content="{DynamicResource t.predefinite}" Click="RipristinaPredefinite"/>
+          <Button x:Name="btnLingua" Style="{StaticResource Leggero}" Padding="12,7" Click="ScegliLingua" ToolTip="{DynamicResource t.lingua}" AutomationProperties.Name="{DynamicResource t.lingua}">
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource Icona}" Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconaMondo}"/>
+              <TextBlock x:Name="nomeLingua" Margin="8,0,0,0"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="btnAvvia" DockPanel.Dock="Right" Style="{StaticResource Principale}" MinWidth="140" Content="{DynamicResource t.avvia.copia}" Click="Avvia"/>
+          <Button x:Name="btnAnteprima" DockPanel.Dock="Right" Margin="0,0,8,0" Content="{DynamicResource t.anteprima}" Click="MostraAnteprima"
+                  ToolTip="{DynamicResource t.anteprima.aiuto}"/>
         </DockPanel>
         <ScrollViewer x:Name="scorriOpzioni" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-14,0" Padding="0,0,14,0">
           <StackPanel>
@@ -25,68 +31,68 @@
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="14"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                   </Grid.RowDefinitions>
-                  <Label Grid.Column="1" Margin="0,0,0,5" Content="_Origine" FontWeight="SemiBold" Target="{Binding ElementName=txtOrigine}"/>
+                  <Label Grid.Column="1" Margin="0,0,0,5" Content="{DynamicResource t.origine}" FontWeight="SemiBold" Target="{Binding ElementName=txtOrigine}"/>
                   <Path Grid.Row="1" Style="{StaticResource Icona}" HorizontalAlignment="Left" Data="{StaticResource IconaCartella}"/>
-                  <TextBox x:Name="txtOrigine" Grid.Row="1" Grid.Column="1" Tag="Scegli o trascina qui la cartella da copiare" AllowDrop="True"
+                  <TextBox x:Name="txtOrigine" Grid.Row="1" Grid.Column="1" Tag="{DynamicResource t.origine.aiuto}" AllowDrop="True"
                            PreviewDragOver="SopraCampo" PreviewDrop="Rilascia" TextChanged="Cambiato"/>
-                  <Button x:Name="btnOrigine" Grid.Row="1" Grid.Column="2" Margin="8,0,0,0" Content="Sfoglia…" AutomationProperties.Name="Sfoglia origine" Click="Sfoglia"/>
-                  <Label Grid.Row="3" Grid.Column="1" Margin="0,0,0,5" Content="_Destinazione" FontWeight="SemiBold" Target="{Binding ElementName=txtDestinazione}"/>
+                  <Button x:Name="btnOrigine" Grid.Row="1" Grid.Column="2" Margin="8,0,0,0" Content="{DynamicResource t.sfoglia}" AutomationProperties.Name="{DynamicResource t.sfoglia.origine}" Click="Sfoglia"/>
+                  <Label Grid.Row="3" Grid.Column="1" Margin="0,0,0,5" Content="{DynamicResource t.destinazione}" FontWeight="SemiBold" Target="{Binding ElementName=txtDestinazione}"/>
                   <Path Grid.Row="4" Style="{StaticResource Icona}" HorizontalAlignment="Left" Data="{StaticResource IconaDisco}"/>
-                  <TextBox x:Name="txtDestinazione" Grid.Row="4" Grid.Column="1" Tag="Scegli o trascina qui la cartella che riceve la copia" AllowDrop="True"
+                  <TextBox x:Name="txtDestinazione" Grid.Row="4" Grid.Column="1" Tag="{DynamicResource t.destinazione.aiuto}" AllowDrop="True"
                            PreviewDragOver="SopraCampo" PreviewDrop="Rilascia" TextChanged="Cambiato"/>
-                  <Button x:Name="btnDestinazione" Grid.Row="4" Grid.Column="2" Margin="8,0,0,0" Content="Sfoglia…" AutomationProperties.Name="Sfoglia destinazione" Click="Sfoglia"/>
+                  <Button x:Name="btnDestinazione" Grid.Row="4" Grid.Column="2" Margin="8,0,0,0" Content="{DynamicResource t.sfoglia}" AutomationProperties.Name="{DynamicResource t.sfoglia.destinazione}" Click="Sfoglia"/>
                 </Grid>
                 <Border Style="{StaticResource Divisore}"/>
-                <CheckBox x:Name="chkCartella" Content="Copia anche la cartella, non solo il contenuto" Click="Cambiato"/>
+                <CheckBox x:Name="chkCartella" Content="{DynamicResource t.cartella}" Click="Cambiato"/>
               </StackPanel>
             </Border>
 
             <Border Style="{StaticResource Riquadro}">
               <StackPanel>
-                <CheckBox x:Name="chkRecenti" Content="Solo più recenti" Tag="Non sostituisce i file più nuovi già in destinazione" Click="Cambiato"/>
+                <CheckBox x:Name="chkRecenti" Content="{DynamicResource t.recenti}" Tag="{DynamicResource t.recenti.nota}" Click="Cambiato"/>
                 <Border Style="{StaticResource Divisore}"/>
-                <CheckBox x:Name="chkSposta" Content="Sposta invece di copiare" Tag="Elimina dall'origine i file copiati. Chiede sempre conferma" Click="Cambiato"/>
+                <CheckBox x:Name="chkSposta" Content="{DynamicResource t.sposta}" Tag="{DynamicResource t.sposta.nota}" Click="Cambiato"/>
                 <Border Style="{StaticResource Divisore}"/>
-                <CheckBox x:Name="chkSpegni" Content="Spegni il PC alla fine" Tag="Solo se tutto è stato copiato"/>
+                <CheckBox x:Name="chkSpegni" Content="{DynamicResource t.spegni}" Tag="{DynamicResource t.spegni.nota}"/>
               </StackPanel>
             </Border>
 
-            <Expander x:Name="altre" Header="Altre opzioni" Tag="Sottocartelle, tentativi, esclusioni, menu del tasto destro">
+            <Expander x:Name="altre" Header="{DynamicResource t.altre}" Tag="{DynamicResource t.altre.nota}">
               <StackPanel>
                 <Border Style="{StaticResource Divisore}"/>
-                <CheckBox x:Name="chkSottocartelle" Content="Includi le sottocartelle" Tag="Anche quelle vuote" Click="Cambiato"/>
+                <CheckBox x:Name="chkSottocartelle" Content="{DynamicResource t.sottocartelle}" Tag="{DynamicResource t.sottocartelle.nota}" Click="Cambiato"/>
                 <Border Style="{StaticResource Divisore}"/>
-                <CheckBox x:Name="chkGiunzioni" Content="Salta i collegamenti ad altre cartelle" Tag="Evita copie doppie o senza fine attraverso le junction" Click="Cambiato"/>
+                <CheckBox x:Name="chkGiunzioni" Content="{DynamicResource t.giunzioni}" Tag="{DynamicResource t.giunzioni.nota}" Click="Cambiato"/>
                 <Border Style="{StaticResource Divisore}"/>
-                <CheckBox x:Name="chkParallelo" Content="Copia 8 file alla volta" Tag="Utile con molti file piccoli in rete" Click="Cambiato"/>
+                <CheckBox x:Name="chkParallelo" Content="{DynamicResource t.parallelo}" Tag="{DynamicResource t.parallelo.nota}" Click="Cambiato"/>
                 <Border Style="{StaticResource Divisore}"/>
                 <WrapPanel Margin="16,10">
-                  <Label VerticalAlignment="Center" Content="Se un file dà errore, riprova" Target="{Binding ElementName=txtTentativi}"/>
+                  <Label VerticalAlignment="Center" Content="{DynamicResource t.riprova.1}" Target="{Binding ElementName=txtTentativi}"/>
                   <TextBox x:Name="txtTentativi" Width="52" Margin="8,2" MaxLength="3" TextAlignment="Center" TextChanged="Cambiato"/>
-                  <Label VerticalAlignment="Center" Content="volte, aspettando" Target="{Binding ElementName=txtAttesa}"/>
+                  <Label VerticalAlignment="Center" Content="{DynamicResource t.riprova.2}" Target="{Binding ElementName=txtAttesa}"/>
                   <TextBox x:Name="txtAttesa" Width="52" Margin="8,2" MaxLength="3" TextAlignment="Center" TextChanged="Cambiato"/>
-                  <Label VerticalAlignment="Center" Content="secondi"/>
+                  <Label VerticalAlignment="Center" Content="{DynamicResource t.riprova.3}"/>
                 </WrapPanel>
                 <Border Style="{StaticResource Divisore}"/>
-                <CheckBox x:Name="chkSistema" Content="Escludi Thumbs.db e desktop.ini" Tag="File di servizio di Windows" Click="Cambiato"/>
+                <CheckBox x:Name="chkSistema" Content="{DynamicResource t.sistema}" Tag="{DynamicResource t.sistema.nota}" Click="Cambiato"/>
                 <StackPanel Margin="16,0,16,14">
-                  <Label Content="Altre cartelle da escludere" Margin="0,2,0,5" Target="{Binding ElementName=txtCartelle}"/>
-                  <TextBox x:Name="txtCartelle" Tag="Vecchi backup; node_modules" TextChanged="Cambiato"/>
-                  <Label Content="Altri file da escludere" Margin="0,10,0,5" Target="{Binding ElementName=txtFile}"/>
-                  <TextBox x:Name="txtFile" Tag="*.tmp; *.bak; appunti vecchi.txt" TextChanged="Cambiato"/>
+                  <Label Content="{DynamicResource t.escludi.cartelle}" Margin="0,2,0,5" Target="{Binding ElementName=txtCartelle}"/>
+                  <TextBox x:Name="txtCartelle" Tag="{DynamicResource t.escludi.cartelle.aiuto}" TextChanged="Cambiato"/>
+                  <Label Content="{DynamicResource t.escludi.file}" Margin="0,10,0,5" Target="{Binding ElementName=txtFile}"/>
+                  <TextBox x:Name="txtFile" Tag="{DynamicResource t.escludi.file.aiuto}" TextChanged="Cambiato"/>
                 </StackPanel>
                 <Border Style="{StaticResource Divisore}"/>
                 <DockPanel Margin="16,11">
-                  <Button x:Name="btnRimuoviMenu" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" Content="Rimuovi" Click="RimuoviMenu"/>
-                  <Button x:Name="btnInstallaMenu" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" Content="Aggiungi" Click="InstallaMenu"/>
+                  <Button x:Name="btnRimuoviMenu" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" Content="{DynamicResource t.menu.rimuovi}" Click="RimuoviMenu"/>
+                  <Button x:Name="btnInstallaMenu" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" Content="{DynamicResource t.menu.aggiungi}" Click="InstallaMenu"/>
                   <StackPanel>
-                    <TextBlock Text="Menu del tasto destro"/>
+                    <TextBlock Text="{DynamicResource t.menu}"/>
                     <TextBlock x:Name="statoMenu" Style="{StaticResource Nota}" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <Border Style="{StaticResource Divisore}"/>
                 <StackPanel Margin="16,11,16,16">
-                  <Label Content="Comando che verrà eseguito" Margin="0,0,0,5" Target="{Binding ElementName=txtComando}"/>
+                  <Label Content="{DynamicResource t.comando}" Margin="0,0,0,5" Target="{Binding ElementName=txtComando}"/>
                   <TextBox x:Name="txtComando" IsReadOnly="True" TextWrapping="Wrap" FontSize="12"/>
                 </StackPanel>
               </StackPanel>
@@ -111,26 +117,26 @@
                 <TextBlock x:Name="txtPercorsi" Style="{StaticResource Nota}" Margin="0,3,0,0"/>
               </StackPanel>
             </DockPanel>
-            <ProgressBar x:Name="barra" Margin="0,18,0,0" Minimum="0" Maximum="100" AutomationProperties.Name="Avanzamento"/>
+            <ProgressBar x:Name="barra" Margin="0,18,0,0" Minimum="0" Maximum="100" AutomationProperties.Name="{DynamicResource t.avanzamento}"/>
             <Grid x:Name="dati" Margin="0,16,0,0">
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <StackPanel><TextBlock Style="{StaticResource Nota}" Text="File"/><TextBlock x:Name="datoFile" Style="{StaticResource Dato}"/></StackPanel>
-              <StackPanel Grid.Column="1"><TextBlock Style="{StaticResource Nota}" Text="Dati"/><TextBlock x:Name="datoByte" Style="{StaticResource Dato}"/></StackPanel>
-              <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Nota}" Text="Tempo rimanente"/><TextBlock x:Name="datoTempo" Style="{StaticResource Dato}"/></StackPanel>
+              <StackPanel><TextBlock Style="{StaticResource Nota}" Text="{DynamicResource t.file}"/><TextBlock x:Name="datoFile" Style="{StaticResource Dato}"/></StackPanel>
+              <StackPanel Grid.Column="1"><TextBlock Style="{StaticResource Nota}" Text="{DynamicResource t.dati}"/><TextBlock x:Name="datoByte" Style="{StaticResource Dato}"/></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Nota}" Text="{DynamicResource t.tempo}"/><TextBlock x:Name="datoTempo" Style="{StaticResource Dato}"/></StackPanel>
             </Grid>
             <TextBlock x:Name="txtDettaglio" Margin="0,14,0,0" TextWrapping="Wrap" LineHeight="21"/>
             <TextBlock x:Name="txtFileCorrente" Style="{StaticResource Nota}" Margin="0,14,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
             <DockPanel x:Name="pannelloSpegnimento" Margin="0,14,0,0" Visibility="Collapsed" LastChildFill="False">
               <TextBlock x:Name="txtSpegnimento" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Attenzione}"/>
-              <Button Content="Annulla spegnimento" Margin="16,0,0,0" Click="AnnullaSpegnimento"/>
+              <Button Content="{DynamicResource t.spegne.annulla}" Margin="16,0,0,0" Click="AnnullaSpegnimento"/>
             </DockPanel>
           </StackPanel>
         </Border>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
-          <Button x:Name="btnIndietro" Content="_Indietro" Click="Indietro"/>
-          <Button x:Name="btnAnnulla" DockPanel.Dock="Right" MinWidth="120" Content="A_nnulla" Click="Annulla"/>
-          <Button x:Name="btnRegistro" DockPanel.Dock="Right" Margin="8,0,0,0" Content="Apri _registro" Click="ApriRegistro"/>
-          <Button x:Name="btnCopiaElenco" DockPanel.Dock="Right" Style="{StaticResource Leggero}" Content="_Copia elenco" Click="CopiaElenco"/>
+          <Button x:Name="btnIndietro" Content="{DynamicResource t.indietro}" Click="Indietro"/>
+          <Button x:Name="btnAnnulla" DockPanel.Dock="Right" MinWidth="120" Content="{DynamicResource t.annulla}" Click="Annulla"/>
+          <Button x:Name="btnRegistro" DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource t.apri.registro}" Click="ApriRegistro"/>
+          <Button x:Name="btnCopiaElenco" DockPanel.Dock="Right" Style="{StaticResource Leggero}" Content="{DynamicResource t.copia.elenco}" Click="CopiaElenco"/>
         </DockPanel>
         <Border x:Name="pannelloElenco" Style="{StaticResource Riquadro}" Margin="0">
           <DockPanel>

@@ -36,9 +36,9 @@ namespace Robocopia.Motore
             foreach (string v in voci)
             {
                 if (v.IndexOfAny(new[] { '/', '"', '<', '>', '|' }) >= 0 || v.Any(char.IsControl))
-                    throw new ErroreUtente("Nome non valido tra " + cosa + ": " + v);
+                    throw new ErroreUtente(Lingua.T("escl.invalido", cosa, v));
                 if (v.Trim('*', '?', '.', '\\').Length == 0)
-                    throw new ErroreUtente("\"" + v + "\" tra " + cosa + " escluderebbe tutto.");
+                    throw new ErroreUtente(Lingua.T("escl.tutto", cosa, v));
             }
             return voci;
         }

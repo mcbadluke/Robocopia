@@ -70,7 +70,7 @@ namespace Robocopia.Motore
                 if (!arg.StartsWith("/") && !arg.StartsWith("-")) continue;
                 string nome = arg.Substring(1).Split(':')[0].ToUpperInvariant();
                 if (Vietati.Contains(nome) || (nome == "MOV" && !(spostamentoRichiesto && arg == "/MOV")))
-                    throw new ErroreUtente("Opzione di Robocopy non consentita: " + arg);
+                    throw new ErroreUtente(Lingua.T("opzione.vietata", arg));
             }
         }
 

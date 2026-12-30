@@ -159,6 +159,44 @@ static class Prove
         Percorsi.Verifica(o.Origine, o.Origine + "2");
     }
 
+    static void P_U_lingue()
+    {
+        Func<string, string> valori = t => string.Join(",", System.Text.RegularExpressions.Regex.Matches(t, @"\{\d\}").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).Distinct().OrderBy(v => v));
+        foreach (var t in Testi.Tutti)
+        {
+            Uguale(Lingua.Codici.Length, t.Value.Length, t.Key + " traduzioni");
+            string[] it = t.Value[0].Split('|');
+            for (int i = 0; i < t.Value.Length; i++)
+            {
+                string cosa = t.Key + " " + Lingua.Codici[i];
+                string[] forme = t.Value[i].Split('|');
+                Uguale(it.Length, forme.Length, cosa + " forme");
+                for (int f = 0; f < forme.Length; f++)
+                {
+                    Vero(forme[f].Trim().Length > 0, cosa + " non vuoto");
+                    Uguale(valori(it[f]), valori(forme[f]), cosa + " valori");
+                    Uguale(it[f].Count(c => c == '\n'), forme[f].Count(c => c == '\n'), cosa + " righe");
+                    Uguale(it[f].Contains('_') && !it[f].Contains("node_"), forme[f].Contains('_') && !forme[f].Contains("node_"), cosa + " tasto rapido");
+                }
+            }
+        }
+        foreach (var c in new[] { "it-CH:it", "de-AT:de", "es-MX:es", "fr-CA:fr", "en-US:en", "pt-BR:en", "ja-JP:en" })
+            Uguale(c.Split(':')[1], Lingua.Riconosci(System.Globalization.CultureInfo.GetCultureInfo(c.Split(':')[0])), c);
+        try
+        {
+            Lingua.Imposta("fr");
+            Uguale("0 fichier copié en 3 s.", Lingua.N("copiati", 0, "", "3 s"));
+            Uguale("Attention\u00a0: 2 fichiers", Lingua.N("ante.recenti", 2).Substring(0, 22));
+            Lingua.Imposta("de");
+            Uguale("1.234 Dateien kopiert (5 MB) in 3 s.", Lingua.N("copiati", 1234, " (5 MB)", "3 s"));
+            Uguale("Zugriff verweigert (Fehler 5)", Motivi.Testo(5));
+            Lingua.Imposta("en");
+            Uguale("1 file copied in 3 s.", Lingua.N("copiati", 1, "", "3 s"));
+            Rifiuta(() => OpzioniCopia.DividiElenco("/MIR", Lingua.T("tra.cartelle")), "/MIR in inglese");
+        }
+        finally { Lingua.Imposta("it"); }
+    }
+
     static void P_U_menu_tasto_destro()
     {
         string chiave = @"Software\Robocopia-prove-" + Guid.NewGuid().ToString("N");
@@ -171,6 +209,13 @@ static class Prove
             Vero(!new MenuContestuale(@"D:\altro.exe", chiave).Aggiornato, "si accorge se il programma è stato spostato");
             using (var k = Registry.CurrentUser.OpenSubKey(chiave + @"\Drive\shell\Robocopia\command"))
                 Uguale("\"C:\\Programmi miei\\Robocopia.exe\" \"%1\\.\"", (string)k.GetValue(""));
+            try
+            {
+                Lingua.Imposta("de");
+                m.Installa();
+                using (var k = Registry.CurrentUser.OpenSubKey(chiave + @"\Directory\shell\Robocopia")) Uguale("Mit Robocopia kopieren…", (string)k.GetValue(""));
+            }
+            finally { Lingua.Imposta("it"); }
             m.Rimuovi();
             Vero(!m.Presente, "rimosso");
             m.Rimuovi();

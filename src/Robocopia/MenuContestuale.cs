@@ -1,11 +1,12 @@
 using System;
 using System.IO;
 using Microsoft.Win32;
+using Robocopia.Motore;
 
 namespace Robocopia
 {
     /// <summary>
-    /// Voce "Copia con Robocopia" nel menu del tasto destro su cartelle, dischi e sfondo di una cartella.
+    /// Voce "Copia con Robocopia", nella lingua scelta, nel menu del tasto destro su cartelle, dischi e sfondo di una cartella.
     /// Vale solo per l'utente corrente (HKEY_CURRENT_USER), quindi non servono diritti di amministratore.
     /// </summary>
     public class MenuContestuale
@@ -31,7 +32,7 @@ namespace Robocopia
             foreach (var v in Voci)
                 using (RegistryKey k = Registry.CurrentUser.CreateSubKey(_base + "\\" + v[0] + "\\" + Nome))
                 {
-                    k.SetValue("", "Copia con Robocopia…");
+                    k.SetValue("", Lingua.T("menu.voce"));
                     k.SetValue("Icon", "\"" + _exe + "\"");
                     using (RegistryKey c = k.CreateSubKey("command")) c.SetValue("", Comando(v[1]));
                 }

@@ -14,12 +14,12 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Robocopia.Motore;
+using static Robocopia.Motore.Lingua;
 
 namespace Robocopia
 {
     public partial class FinestraPrincipale : Window
     {
-        static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
         readonly MenuContestuale _menu = new MenuContestuale(App.Exe);
         readonly bool _pronta;
         CancellationTokenSource _annulla;
@@ -34,7 +34,7 @@ namespace Robocopia
             CaricaImpostazioni(Impostazioni.Leggi());
             if (!string.IsNullOrWhiteSpace(origine))
             {
-                try { txtOrigine.Text = Percorsi.Normalizza(origine, "origine"); }
+                try { txtOrigine.Text = Percorsi.Normalizza(origine, T("campo.origine")); }
                 catch (ErroreUtente) { txtOrigine.Text = origine; }
             }
             SourceInitialized += (s, e) => Tema.VestiFinestra(this);
@@ -43,6 +43,40 @@ namespace Robocopia
             Scorrimento.Attiva(scorriOpzioni);
             Scorrimento.Attiva(elenco);
             _pronta = true;
+            AggiornaTesti();
+        }
+
+        // ---------- Lingua ----------
+
+        void ScegliLingua(object s, RoutedEventArgs e)
+        {
+            var menu = new ContextMenu { PlacementTarget = btnLingua, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+            for (int i = 0; i < Codici.Length; i++)
+            {
+                string codice = Codici[i];
+                var voce = new MenuItem { Header = Nomi[i], IsChecked = codice == Codice };
+                voce.Click += (x, y) => CambiaLingua(codice);
+                menu.Items.Add(voce);
+                if (voce.IsChecked) menu.Opened += (x, y) => voce.Focus();
+            }
+            menu.IsOpen = true;
+        }
+
+        void CambiaLingua(string codice)
+        {
+            // La voce del tasto destro cambia lingua solo se è quella di questa copia del programma.
+            bool voce = _menu.Presente && _menu.Aggiornato;
+            Impostazioni.Lingua = codice;
+            App.CambiaLingua(codice);
+            if (voce) ModificaMenu(_menu.Installa);
+            AggiornaTesti();
+        }
+
+        /// <summary>I testi fissi si aggiornano da soli; questi dipendono anche dalle scelte fatte.</summary>
+        void AggiornaTesti()
+        {
+            Language = System.Windows.Markup.XmlLanguage.GetLanguage(Cultura.Name);
+            nomeLingua.Text = Nome;
             AggiornaMenu();
             Aggiorna();
         }
@@ -76,14 +110,16 @@ namespace Robocopia
         void SalvaImpostazioni()
         {
             Func<CheckBox, string> si = c => c.IsChecked == true ? "1" : "0";
-            Impostazioni.Scrivi(new Dictionary<string, string>
+            var d = new Dictionary<string, string>
             {
                 { "cartella", si(chkCartella) },
                 { "sottocartelle", si(chkSottocartelle) }, { "junction", si(chkGiunzioni) },
                 { "recenti", si(chkRecenti) }, { "parallelo", si(chkParallelo) }, { "sistema", si(chkSistema) },
                 { "tentativi", txtTentativi.Text.Trim() }, { "attesa", txtAttesa.Text.Trim() },
                 { "cartelle", txtCartelle.Text }, { "file", txtFile.Text },
-            });
+            };
+            if (Impostazioni.Lingua != null) d["lingua"] = Impostazioni.Lingua;
+            Impostazioni.Scrivi(d);
         }
 
         void RipristinaPredefinite(object s, RoutedEventArgs e)
@@ -92,18 +128,18 @@ namespace Robocopia
             Aggiorna();
         }
 
-        static int Numero(string testo, string cosa)
+        static int Numero(string testo, string errore)
         {
             int n;
             if (!int.TryParse(testo.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out n))
-                throw new ErroreUtente("Scrivi un numero da 0 a 999 per " + cosa + ".");
+                throw new ErroreUtente(T(errore));
             return n;
         }
 
         OpzioniCopia LeggiOpzioni()
         {
-            string origine = Percorsi.Normalizza(txtOrigine.Text, "origine");
-            string destinazione = Percorsi.Normalizza(txtDestinazione.Text, "destinazione");
+            string origine = Percorsi.Normalizza(txtOrigine.Text, T("campo.origine"));
+            string destinazione = Percorsi.Normalizza(txtDestinazione.Text, T("campo.destinazione"));
             return new OpzioniCopia
             {
                 Origine = origine,
@@ -114,10 +150,10 @@ namespace Robocopia
                 Parallelo = chkParallelo.IsChecked == true,
                 Sposta = chkSposta.IsChecked == true,
                 EscludiFileSistema = chkSistema.IsChecked == true,
-                Tentativi = Numero(txtTentativi.Text, "i tentativi"),
-                Attesa = Numero(txtAttesa.Text, "i secondi di attesa"),
-                CartelleEscluse = OpzioniCopia.DividiElenco(txtCartelle.Text, "le cartelle da escludere"),
-                FileEsclusi = OpzioniCopia.DividiElenco(txtFile.Text, "i file da escludere"),
+                Tentativi = Numero(txtTentativi.Text, "num.tentativi"),
+                Attesa = Numero(txtAttesa.Text, "num.attesa"),
+                CartelleEscluse = OpzioniCopia.DividiElenco(txtCartelle.Text, T("tra.cartelle")),
+                FileEsclusi = OpzioniCopia.DividiElenco(txtFile.Text, T("tra.file")),
             };
         }
 
@@ -125,18 +161,18 @@ namespace Robocopia
 
         void Aggiorna()
         {
-            btnAvvia.Content = chkSposta.IsChecked == true ? "Sposta i file…" : "Avvia copia";
+            btnAvvia.Content = chkSposta.IsChecked == true ? T("avvia.sposta") : T("avvia.copia");
             try
             {
                 OpzioniCopia o = LeggiOpzioni();
                 txtComando.Text = "robocopy " + ComandoRobocopy.RigaDiComando(ComandoRobocopy.Argomenti(o, false));
-                chkCartella.Tag = "I file finiranno in " + o.Destinazione;
+                chkCartella.Tag = T("cartella.dove", o.Destinazione);
             }
             catch (ErroreUtente ex)
             {
                 txtComando.Text = ex.Message;
-                chkCartella.Tag = chkCartella.IsChecked == true ? "In destinazione viene creata una cartella con lo stesso nome"
-                    : "I file finiscono direttamente nella destinazione";
+                chkCartella.Tag = chkCartella.IsChecked == true ? T("cartella.si")
+                    : T("cartella.no");
             }
         }
 
@@ -144,7 +180,7 @@ namespace Robocopia
         {
             bool origine = s == btnOrigine;
             TextBox campo = origine ? txtOrigine : txtDestinazione;
-            string scelta = SelettoreCartella.Scegli(this, origine ? "Cartella di origine" : "Cartella di destinazione", campo.Text);
+            string scelta = SelettoreCartella.Scegli(this, origine ? T("selettore.origine") : T("selettore.destinazione"), campo.Text);
             if (scelta != null) campo.Text = scelta;
         }
 
@@ -162,7 +198,7 @@ namespace Robocopia
             if (voci == null || voci.Length == 0) return;
             e.Handled = true;
             if (voci.Length == 1 && Directory.Exists(voci[0])) ((TextBox)s).Text = voci[0];
-            else Avvisa("Trascina una sola cartella, non un file.");
+            else Avvisa(T("una.cartella"));
         }
 
         // ---------- Menu del tasto destro ----------
@@ -170,10 +206,10 @@ namespace Robocopia
         void AggiornaMenu()
         {
             bool presente = _menu.Presente, aggiornato = _menu.Aggiornato;
-            statoMenu.Text = !presente ? "Voce non installata"
-                : aggiornato ? "Installata: la trovi in Mostra altre opzioni"
-                : "La voce apre una copia di Robocopia in un'altra posizione";
-            btnInstallaMenu.Content = presente ? "Aggiorna" : "Aggiungi";
+            statoMenu.Text = !presente ? T("menu.assente")
+                : aggiornato ? T("menu.presente")
+                : T("menu.altrove");
+            btnInstallaMenu.Content = presente ? T("menu.aggiorna") : T("menu.aggiungi");
             btnInstallaMenu.Visibility = aggiornato ? Visibility.Collapsed : Visibility.Visible;
             btnRimuoviMenu.Visibility = presente ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -185,7 +221,7 @@ namespace Robocopia
         {
             try { azione(); }
             catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException || ex is System.Security.SecurityException)
-            { Avvisa("Windows non ha permesso la modifica del menu.\n" + ex.Message); }
+            { Avvisa(T("menu.errore", ex.Message)); }
             AggiornaMenu();
         }
 
@@ -217,16 +253,16 @@ namespace Robocopia
             {
                 Anteprima a = await Task.Run(() => Operazione.Analizza(o, Impostazioni.Registri, SulloSchermo(p =>
                 {
-                    Dettaglio(N(p.File, "file trovato", "file trovati") + " finora");
+                    Dettaglio(N("trovati", p.File));
                 }), _annulla.Token));
                 if (a.Annullata) { Indietro(null, null); return; }
                 if (!copia) { MostraRisultatoAnteprima(a); return; }
                 barra.IsIndeterminate = false;
-                txtStato.Text = "In attesa di conferma";
-                Dettaglio(N(a.File, "file", "file") + (o.Sposta ? " da spostare, " : " da copiare, ") + Dimensione(a.Byte) + ".");
+                txtStato.Text = T("attesa");
+                Dettaglio(N(o.Sposta ? "da.spostare" : "da.copiare", a.File, Dimensione(a.Byte)));
                 if (!await Conferma(o, a)) { Indietro(null, null); return; }
 
-                txtStato.Text = o.Sposta ? "Spostamento in corso…" : "Copia in corso…";
+                txtStato.Text = T(o.Sposta ? "in.corso.sposta" : "in.corso.copia");
                 barra.Value = 0;
                 Dettaglio("");
                 dati.Visibility = Visibility.Visible;
@@ -237,7 +273,7 @@ namespace Robocopia
                 MostraRiepilogo(o, r);
                 // Si spegne solo se è andato tutto bene: mai dopo un errore o un annullamento.
                 if (spegni && r.Esito == Esito.Riuscita) AvviaSpegnimento();
-                else if (spegni) txtDettaglio.Text += "\nIl PC resta acceso perché la copia non è andata a buon fine.";
+                else if (spegni) txtDettaglio.Text += "\n" + T("resta.acceso");
             }
             catch (Exception ex) when (ex is ErroreUtente || ex is IOException || ex is UnauthorizedAccessException || ex is Win32Exception)
             {
@@ -271,10 +307,9 @@ namespace Robocopia
             {
                 if (a.PiuRecentiInDestinazione > 0)
                 {
-                    int scelta = await Chiedi("Conservare i file più recenti?",
-                        N(a.PiuRecentiInDestinazione, "file in destinazione è più recente dell'originale e verrebbe sovrascritto con una versione più vecchia.",
-                            "file in destinazione sono più recenti degli originali e verrebbero sovrascritti con versioni più vecchie."),
-                        0, "Conserva i più recenti", "Sovrascrivi", "Annulla");
+                    int scelta = await Chiedi(T("chiedi.recenti"),
+                        N("chiedi.recenti.testo", a.PiuRecentiInDestinazione),
+                        0, T("conserva"), T("sovrascrivi"), T("annulla.semplice"));
                     if (scelta == 2) return false;
                     if (scelta == 0)
                     {
@@ -284,10 +319,9 @@ namespace Robocopia
                     }
                 }
                 if (!o.Sposta) return true;
-                return await Chiedi("Spostare " + N(a.File, "file", "file") + "?",
-                    "Da " + o.Origine + "\na " + o.Destinazione + " (" + Dimensione(a.Byte) + ").\n\n"
-                    + "Ogni file viene eliminato dall'origine dopo essere stato copiato. Le cartelle vuote e i file saltati restano nell'origine.",
-                    1, "Sposta", "Annulla") == 0;
+                return await Chiedi(N("chiedi.sposta", a.File),
+                    T("chiedi.sposta.testo", o.Origine, o.Destinazione, Dimensione(a.Byte)),
+                    1, T("sposta.conferma"), T("annulla.semplice")) == 0;
             }
             finally { _attendeConferma = false; }
         }
@@ -297,7 +331,7 @@ namespace Robocopia
             if (_annulla == null) return;
             _annulla.Cancel();
             btnAnnulla.IsEnabled = false;
-            txtStato.Text = "Annullamento in corso…";
+            txtStato.Text = T("annullamento");
         }
 
         // ---------- Schermate ----------
@@ -306,7 +340,7 @@ namespace Robocopia
         {
             vistaPreparazione.Visibility = Visibility.Collapsed;
             vistaEsecuzione.Visibility = Visibility.Visible;
-            txtStato.Text = "Analisi delle cartelle…";
+            txtStato.Text = T("analisi");
             txtPercorsi.Text = o.Origine + "  →  " + o.Destinazione;
             Dettaglio("");
             Corrente(null);
@@ -360,59 +394,56 @@ namespace Robocopia
         {
             double quota = a.Byte > 0 ? Math.Min(1.0, (double)p.Byte / a.Byte) : a.File > 0 ? Math.Min(1.0, (double)p.File / a.File) : 0;
             barra.Value = quota * 100;
-            txtQuota.Text = Math.Floor(quota * 100).ToString("0", It) + "%";
-            datoFile.Text = p.File.ToString("N0", It) + " di " + a.File.ToString("N0", It);
-            datoByte.Text = Dimensione(p.Byte) + " di " + Dimensione(a.Byte);
+            txtQuota.Text = T("percento", Math.Floor(quota * 100));
+            datoFile.Text = T("x.di.y", p.File.ToString("N0", Cultura), a.File.ToString("N0", Cultura));
+            datoByte.Text = T("x.di.y", Dimensione(p.Byte), Dimensione(a.Byte));
             datoTempo.Text = trascorso.TotalSeconds > 5 && quota > 0.02
-                ? "circa " + Durata(TimeSpan.FromSeconds(trascorso.TotalSeconds * (1 - quota) / quota)) : "calcolo in corso…";
+                ? T("circa", Durata(TimeSpan.FromSeconds(trascorso.TotalSeconds * (1 - quota) / quota))) : T("calcolo");
             Corrente(p.FileCorrente);
         }
 
         void MostraRisultatoAnteprima(Anteprima a)
         {
-            Concludi(a.File == 0 ? "Nessun file da copiare" : "Anteprima: " + N(a.File, "file", "file") + " da copiare, " + Dimensione(a.Byte), "Accento", "IconaElenco");
-            Dettaglio("Nessun file è stato toccato."
-                + (a.Sostituiti > 0 ? " In destinazione ne " + (a.Sostituiti == 1 ? "verrebbe sostituito 1" : "verrebbero sostituiti " + a.Sostituiti.ToString("N0", It)) + "." : "")
-                + (a.PiuRecentiInDestinazione > 0 ? "\nAttenzione: " + N(a.PiuRecentiInDestinazione, "file in destinazione è più recente dell'originale.", "file in destinazione sono più recenti degli originali.") : ""));
+            Concludi(a.File == 0 ? T("ante.nessuno") : N("ante.titolo", a.File, Dimensione(a.Byte)), "Accento", "IconaElenco");
+            Dettaglio(T("ante.intatti")
+                + (a.Sostituiti > 0 ? " " + N("ante.sostituiti", a.Sostituiti) : "")
+                + (a.PiuRecentiInDestinazione > 0 ? "\n" + N("ante.recenti", a.PiuRecentiInDestinazione) : ""));
             var righe = a.NonLeggibili.Concat(a.Voci.Select(v => new Fallito
             {
                 Percorso = v.Percorso,
-                Motivo = (v.Stato == StatoFile.Nuovo ? "Nuovo" : v.Stato == StatoFile.Sostituisce ? "Sostituisce quello in destinazione"
-                    : v.Stato == StatoFile.RimastoAMeta ? "Rifà un file rimasto a metà" : "Sostituisce un file PIÙ RECENTE")
-                    + ", " + Dimensione(v.Dimensione),
+                Motivo = T(v.Stato == StatoFile.Nuovo ? "stato.nuovo" : v.Stato == StatoFile.Sostituisce ? "stato.sostituisce"
+                    : v.Stato == StatoFile.RimastoAMeta ? "stato.meta" : "stato.recente", Dimensione(v.Dimensione)),
             })).ToList();
             if (righe.Count > 0)
-                Elenca(a.File > a.Voci.Count ? "Primi " + a.Voci.Count.ToString("N0", It) + " file" : "Che cosa succede", righe);
+                Elenca(a.File > a.Voci.Count ? T("ante.primi", a.Voci.Count.ToString("N0", Cultura)) : T("ante.elenco"), righe);
         }
 
         void MostraRiepilogo(OpzioniCopia o, Riepilogo r)
         {
-            string nome = o.Sposta ? "Spostamento" : "Copia";
-            string fine = o.Sposta ? "o" : "a";
+            string nome = o.Sposta ? "sposta" : "copia";
             switch (r.Esito)
             {
-                case Esito.Riuscita: Concludi(nome + " riuscit" + fine, "Successo", "IconaSpunta"); break;
-                case Esito.ConErrori: Concludi(nome + " completat" + fine + " con errori", "Errore", "IconaAvviso"); break;
-                case Esito.Annullata: Concludi(nome + " annullat" + fine, "Attenzione", "IconaAvviso"); break;
-                default: Concludi(nome + " non riuscit" + fine, "Errore", "IconaCroce"); break;
+                case Esito.Riuscita: Concludi(T(nome + ".riuscita"), "Successo", "IconaSpunta"); break;
+                case Esito.ConErrori: Concludi(T(nome + ".errori"), "Errore", "IconaAvviso"); break;
+                case Esito.Annullata: Concludi(T(nome + ".annullata"), "Attenzione", "IconaAvviso"); break;
+                default: Concludi(T(nome + ".fallita"), "Errore", "IconaCroce"); break;
             }
             var t = new StringBuilder();
-            t.Append(N(r.FileCopiati, o.Sposta ? "file spostato" : "file copiato", o.Sposta ? "file spostati" : "file copiati"))
-                .Append(r.ByteCopiati >= 0 ? " (" + Dimensione(r.ByteCopiati) + ")" : "").Append(" in ").Append(Durata(r.Durata)).Append('.');
-            if (r.FileSaltati > 0) t.Append("\n").Append(N(r.FileSaltati, "file saltato: già uguale, escluso o più recente in destinazione.", "file saltati: già uguali, esclusi o più recenti in destinazione."));
-            if (r.Falliti.Count > 0) t.Append("\n").Append(N(r.Falliti.Count, "elemento non riuscito", "elementi non riusciti")).Append(": vedi l'elenco qui sotto.");
-            if (r.Recuperati > 0) t.Append("\n").Append(N(r.Recuperati, "elemento riuscito", "elementi riusciti")).Append(" dopo un nuovo tentativo.");
+            t.Append(N(o.Sposta ? "spostati" : "copiati", r.FileCopiati, r.ByteCopiati >= 0 ? " (" + Dimensione(r.ByteCopiati) + ")" : "", Durata(r.Durata)));
+            if (r.FileSaltati > 0) t.Append("\n").Append(N("saltati", r.FileSaltati));
+            if (r.Falliti.Count > 0) t.Append("\n").Append(N("falliti", r.Falliti.Count));
+            if (r.Recuperati > 0) t.Append("\n").Append(N("recuperati", r.Recuperati));
             if (r.Nota != null) t.Append("\n").Append(r.Nota);
-            if (r.Esito == Esito.Annullata) t.Append("\nRipetendo la copia si riparte dai file mancanti.");
+            if (r.Esito == Esito.Annullata) t.Append("\n" + T("riparte"));
             Dettaglio(t.ToString());
             _registro = r.Registro;
             btnRegistro.Visibility = File.Exists(_registro) ? Visibility.Visible : Visibility.Collapsed;
-            if (r.Falliti.Count > 0) Elenca("File non riusciti", r.Falliti);
+            if (r.Falliti.Count > 0) Elenca(T("elenco.falliti"), r.Falliti);
         }
 
         void MostraErrore(string messaggio)
         {
-            Concludi("Operazione non riuscita", "Errore", "IconaCroce");
+            Concludi(T("op.fallita"), "Errore", "IconaCroce");
             Dettaglio(messaggio);
         }
 
@@ -427,7 +458,7 @@ namespace Robocopia
         void ApriRegistro(object s, RoutedEventArgs e)
         {
             try { Process.Start(new ProcessStartInfo("notepad.exe", ComandoRobocopy.Quota(_registro)) { UseShellExecute = false }); }
-            catch (Win32Exception ex) { Avvisa("Impossibile aprire il registro.\n" + ex.Message); }
+            catch (Win32Exception ex) { Avvisa(T("registro.errore", ex.Message)); }
         }
 
         void CopiaElenco(object s, RoutedEventArgs e)
@@ -435,7 +466,7 @@ namespace Robocopia
             var righe = elenco.ItemsSource as IEnumerable<Fallito>;
             if (righe == null) return;
             try { Clipboard.SetText(string.Join("\r\n", righe.Select(r => r.Percorso + "\t" + r.Motivo))); }
-            catch (System.Runtime.InteropServices.ExternalException) { Avvisa("Gli appunti sono occupati da un altro programma: riprova."); }
+            catch (System.Runtime.InteropServices.ExternalException) { Avvisa(T("appunti.occupati")); }
         }
 
         async void InChiusura(object s, CancelEventArgs e)
@@ -446,8 +477,8 @@ namespace Robocopia
             e.Cancel = true;
             if (_chiudi) return;
             if (_attendeConferma) { _chiudi = true; _dialogo.TrySetResult(-1); return; }
-            if (await Chiedi("Interrompere l'operazione?", "C'è un'operazione in corso. I file già copiati restano in destinazione.",
-                1, "Interrompi e chiudi", "Continua") != 0) return;
+            if (await Chiedi(T("chiedi.interrompi"), T("chiedi.interrompi.testo"),
+                1, T("interrompi"), T("continua")) != 0) return;
             _chiudi = true;
             if (_annulla == null) Close(); else Annulla(null, null);
         }
@@ -457,7 +488,7 @@ namespace Robocopia
         void AvviaSpegnimento()
         {
             int secondi = 60;
-            Action mostra = () => txtSpegnimento.Text = "Il PC si spegne tra " + secondi + " secondi.";
+            Action mostra = () => txtSpegnimento.Text = N("spegne.tra", secondi);
             mostra();
             pannelloSpegnimento.Visibility = Visibility.Visible;
             _spegnimento = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -469,7 +500,7 @@ namespace Robocopia
                 FermaSpegnimento();
                 // Senza /f: i programmi con documenti non salvati possono ancora fermare lo spegnimento.
                 try { Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/s /t 0") { UseShellExecute = false, CreateNoWindow = true }); }
-                catch (Win32Exception ex) { Avvisa("Impossibile spegnere il PC.\n" + ex.Message); }
+                catch (Win32Exception ex) { Avvisa(T("spegne.errore", ex.Message)); }
             };
             _spegnimento.Start();
         }
@@ -485,7 +516,7 @@ namespace Robocopia
 
         // ---------- Testi ----------
 
-        void Avvisa(string testo) { _ = Chiedi("Attenzione", testo, 0, "Ho capito"); }
+        void Avvisa(string testo) { _ = Chiedi(T("attenzione"), testo, 0, T("capito")); }
 
         /// <summary>
         /// Domanda dentro la finestra. Restituisce l'indice del pulsante scelto; l'ultimo è sempre la rinuncia, anche con Esc.
@@ -526,16 +557,14 @@ namespace Robocopia
             _dialogo.TrySetResult(-1);
         }
 
-        static string N(long n, string uno, string tanti) { return n.ToString("N0", It) + " " + (n == 1 ? uno : tanti); }
-
         static string Dimensione(long b)
         {
-            if (b < 1024) return b + " byte";
-            string[] unita = { "KB", "MB", "GB", "TB" };
+            string[] unita = T("unita").Split('|');
+            if (b < 1024) return b + " " + unita[0];
             double v = b;
-            int i = -1;
-            do { v /= 1024; i++; } while (v >= 1023.95 && i < 3);
-            return v.ToString(v < 10 ? "0.0" : "0", It) + " " + unita[i];
+            int i = 0;
+            do { v /= 1024; i++; } while (v >= 1023.95 && i < 4);
+            return v.ToString(v < 10 ? "0.0" : "0", Cultura) + " " + unita[i];
         }
 
         static string Durata(TimeSpan t)

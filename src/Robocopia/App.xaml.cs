@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Windows;
+using Robocopia.Motore;
 
 namespace Robocopia
 {
@@ -8,9 +9,17 @@ namespace Robocopia
     {
         public static string Exe { get { return typeof(App).Assembly.Location; } }
 
+        /// <summary>Carica i testi come risorse "t.chiave", usate dalla finestra con DynamicResource. Null: lingua di Windows.</summary>
+        public static void CambiaLingua(string codice)
+        {
+            Lingua.Imposta(codice);
+            foreach (string chiave in Testi.Tutti.Keys) Current.Resources["t." + chiave] = Lingua.T(chiave);
+        }
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            CambiaLingua(Impostazioni.Lingua);
             // Per installare o togliere la voce del menu da riga di comando, senza aprire la finestra.
             if (e.Args.Contains("--installa-menu") || e.Args.Contains("--rimuovi-menu"))
             {

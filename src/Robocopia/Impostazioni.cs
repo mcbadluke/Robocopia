@@ -16,6 +16,13 @@ namespace Robocopia
         public static readonly string Registri = Path.Combine(Cartella, "registri");
         static readonly string Percorso = Path.Combine(Cartella, "impostazioni.txt");
 
+        /// <summary>Codice della lingua scelta, o null per seguire Windows. Si salva da sola, senza toccare le altre scelte.</summary>
+        public static string Lingua
+        {
+            get { string l; return Leggi().TryGetValue("lingua", out l) ? l : null; }
+            set { var d = Leggi(); d["lingua"] = value; Scrivi(d); }
+        }
+
         public static Dictionary<string, string> Leggi()
         {
             var d = new Dictionary<string, string>();
