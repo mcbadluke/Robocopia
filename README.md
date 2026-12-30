@@ -1,12 +1,15 @@
 # Robocopia
 
-Interfaccia grafica in italiano per Robocopy, per Windows 11. Un solo file, `Robocopia.exe`: niente da installare e nessun diritto di amministratore.
+Interfaccia grafica in italiano per Robocopy, per Windows 11. Si può installare oppure usare senza installazione: è un solo file, `Robocopia.exe`.
 
 ![Robocopia con tema chiaro e scuro](docs/robocopia.png)
 
 ## Scarica
 
-Scarica lo zip dalla [pagina delle versioni](https://github.com/mcbadluke/Robocopia/releases/latest), estrai tutto e apri `Robocopia.exe`.
+Dalla [pagina delle versioni](https://github.com/mcbadluke/Robocopia/releases/latest) scegli uno dei due file. Il programma è lo stesso.
+
+- **`Robocopia-…-Setup.exe`** lo installa in `C:\Program Files\Robocopia`, lo aggiunge al menu Start e crea il disinstallatore. Chiede i diritti di amministratore.
+- **`Robocopia-….zip`** non installa nulla e non chiede diritti di amministratore: estrai tutto e apri `Robocopia.exe`.
 
 ## Uso
 
@@ -53,11 +56,14 @@ Tema chiaro o scuro, colore principale e contrasto elevato seguono le impostazio
 
 ## Menu del tasto destro
 
-Si aggiunge e si toglie da **Altre opzioni**, oppure con `Robocopia.exe --installa-menu` e `Robocopia.exe --rimuovi-menu`. Compare su cartelle, dischi e sfondo di una cartella, solo per l'utente corrente. In Windows 11 la voce è sotto **Mostra altre opzioni** (Maiusc+F10). Metti prima il programma nella sua posizione definitiva: se lo sposti, riaprilo e premi **Aggiorna**.
+Si aggiunge e si toglie da **Altre opzioni**, oppure con `Robocopia.exe --installa-menu` e `Robocopia.exe --rimuovi-menu`. Compare su cartelle, dischi e sfondo di una cartella, solo per l'utente corrente. In Windows 11 la voce è sotto **Mostra altre opzioni** (Maiusc+F10). Se usi lo zip, metti prima il programma nella sua posizione definitiva: se lo sposti, riaprilo e premi **Aggiorna**.
 
 ## Disinstallazione
 
-Togli la voce dal menu ed elimina `Robocopia.exe`. Impostazioni e ultimi 30 registri sono in `%LOCALAPPDATA%\Robocopia`.
+- **Installato:** *Impostazioni → App → App installate → Robocopia → Disinstalla*. Toglie anche la voce del tasto destro.
+- **Dallo zip:** togli la voce del tasto destro da **Altre opzioni** ed elimina `Robocopia.exe`.
+
+In entrambi i casi impostazioni e ultimi 30 registri restano in `%LOCALAPPDATA%\Robocopia`: puoi eliminare la cartella a mano.
 
 ## Per chi sviluppa
 
@@ -67,6 +73,8 @@ Serve .NET SDK (provato con la versione 10).
 dotnet build src/Robocopia -c Release
 dotnet run --project prove/Robocopia.Prove -c Release
 ```
+
+Per creare l'installatore, dopo aver compilato, serve [NSIS](https://nsis.sourceforge.io) 3: `makensis installatore/robocopia.nsi`. Il risultato è nella cartella `pacchetto`.
 
 Le prove usano solo una cartella nuova dentro `%TEMP%`, una chiave di registro propria e una lettera di disco virtuale libera; alla fine eliminano tutto. Richiedono circa 1 GB libero. La versione 1.1.1 le supera tutte e 23 su Windows 11 in italiano. `prove/RobocopyFinto` imita Robocopy per lavorare su Linux con Wine: non va distribuito e non sostituisce le prove su Windows.
 
