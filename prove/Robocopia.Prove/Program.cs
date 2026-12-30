@@ -86,6 +86,16 @@ static class Prove
         Vero(Percorsi.Contiene(@"C:\", @"c:\foto"), "la radice contiene tutto");
     }
 
+    static void P_U_copia_anche_la_cartella()
+    {
+        Uguale(@"D:\Backup\Foto", Percorsi.ConCartella(@"C:\Foto", @"D:\Backup"));
+        Uguale(@"D:\Foto", Percorsi.ConCartella(@"C:\Foto", @"D:\"));
+        Uguale(@"D:\Backup\foto", Percorsi.ConCartella(@"C:\Foto", @"D:\Backup\foto"), "nome già presente");
+        Uguale(@"D:\Backup", Percorsi.ConCartella(@"E:\", @"D:\Backup"), "disco intero");
+        Uguale(@"D:\Backup", Percorsi.ConCartella(@"\\nas\foto", @"D:\Backup"), "condivisione intera");
+        Uguale(@"\\nas\foto\2024", Percorsi.ConCartella(@"C:\x\2024", @"\\nas\foto"));
+    }
+
     static void P_U_impostazioni_predefinite()
     {
         var o = new OpzioniCopia { Origine = @"C:\a", Destinazione = @"D:\b", EscludiFileSistema = false };

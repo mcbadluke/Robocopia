@@ -1,5 +1,8 @@
 name: Prove su Windows
 on: [push, workflow_dispatch]
+concurrency:
+  group: prove-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -18,3 +21,4 @@ jobs:
             src/Robocopia/bin/Release/net48/Robocopia.exe
             LICENSE
             README.md
+            src/Robocopia/Caratteri/LICENZA-KodeMono.txt

@@ -2,9 +2,11 @@
 
 Interfaccia grafica in italiano per Robocopy, per Windows 11. Un solo file, `Robocopia.exe`: niente da installare e nessun diritto di amministratore.
 
+![Robocopia con tema chiaro e scuro](docs/robocopia.png)
+
 ## Uso
 
-1. Scegli origine e destinazione. Viene copiato il **contenuto** dell'origine, non la cartella stessa.
+1. Scegli o trascina origine e destinazione. Con **Copia anche la cartella** attivo, `C:\Foto` copiata in `D:\Backup` finisce in `D:\Backup\Foto`; se lo disattivi, il contenuto finisce direttamente in `D:\Backup`. La finestra mostra sempre dove andranno i file.
 2. Premi **Anteprima** per vedere che cosa succederebbe senza toccare alcun file.
 3. Premi **Avvia copia**. Puoi annullare in ogni momento; ripetendo la copia si riparte dai file mancanti.
 4. Alla fine il riepilogo elenca i file non riusciti, con il motivo.
@@ -21,6 +23,8 @@ Il programma non è firmato: al primo avvio Windows può mostrare "PC protetto d
 | `/XF Thumbs.db desktop.ini` | esclude i file di servizio di Windows (si può disattivare) |
 
 La finestra mostra sempre il comando con le opzioni scelte. In più Robocopia aggiunge opzioni che riguardano solo il registro (`/XX /BYTES /FP /NDL /NC /NJH /UNILOG`).
+
+Tema chiaro o scuro, colore principale e contrasto elevato seguono le impostazioni di Windows.
 
 ## Protezioni
 
@@ -52,3 +56,5 @@ Le prove lavorano solo in una cartella nuova dentro `%TEMP%`, che eliminano alla
 ## Origine e licenza
 
 Ispirato a [CopyFolderTool](https://github.com/biteworks/CopyFolderTool) di biteworks (licenza MIT), da cui riprende l'idea e le opzioni; il codice è stato riscritto. Licenza MIT, vedi [LICENSE](LICENSE).
+
+Il carattere incluso è [Kode Mono](https://github.com/isaozler/kode-mono), con licenza [SIL Open Font License 1.1](src/Robocopia/Caratteri/LICENZA-KodeMono.txt).

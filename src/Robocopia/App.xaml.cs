@@ -24,6 +24,7 @@ namespace Robocopia
                 Shutdown(codice);
                 return;
             }
+            Tema.Applica();
             MainWindow = new FinestraPrincipale(e.Args.FirstOrDefault());
             MainWindow.Show();
         }

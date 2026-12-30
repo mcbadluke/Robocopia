@@ -73,6 +73,24 @@ namespace Robocopia.Motore
             return ConBarra(figlio).StartsWith(ConBarra(padre), StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// Destinazione che comprende la cartella di origine: C:\Foto in D:\Backup diventa D:\Backup\Foto.
+        /// Se la destinazione finisce già con quel nome non lo ripete, così rifare una copia non crea D:\Backup\Foto\Foto.
+        /// La radice di un disco o di una condivisione non ha un nome di cartella: la destinazione resta com'è.
+        /// </summary>
+        public static string ConCartella(string origine, string destinazione)
+        {
+            string nome = NomeCartella(origine);
+            if (nome == null || string.Equals(nome, NomeCartella(destinazione), StringComparison.OrdinalIgnoreCase)) return destinazione;
+            return ConBarra(destinazione) + nome;
+        }
+
+        static string NomeCartella(string p)
+        {
+            string[] parti = p.Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
+            return parti.Length <= (p.StartsWith(@"\\") ? 2 : 1) ? null : parti[parti.Length - 1];
+        }
+
         public static string Relativo(string baseDir, string percorso)
         {
             string b = ConBarra(baseDir);
