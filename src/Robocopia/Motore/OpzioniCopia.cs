@@ -8,6 +8,8 @@ namespace Robocopia.Motore
     {
         public string Origine;
         public string Destinazione;
+        /// <summary>Se indicato, copia soltanto questo file dell'origine.</summary>
+        public string SoloFile;
 
         // Impostazioni predefinite: /E /XJ /R:2 /W:2
         public bool Sottocartelle = true;

@@ -100,6 +100,8 @@ static class Prove
     {
         var o = new OpzioniCopia { Origine = @"C:\a", Destinazione = @"D:\b", EscludiFileSistema = false };
         Uguale(@"C:\a D:\b /E /XJ /R:2 /W:2", Riga(o));
+        o.SoloFile = "un file.txt";
+        Uguale("C:\\a D:\\b \"un file.txt\" /E /XJ /R:2 /W:2", Riga(o));
     }
 
     static void P_U_opzioni_combinate()
@@ -249,13 +251,45 @@ static class Prove
         Uguale(0L, r.FileCopiati, "seconda copia");
     }
 
-    static void P_B_file_bloccato()
+    static void P_B_file_bloccato() { Bloccato("file bloccato"); }
+    static void P_B_file_bloccato_robocopy_difettoso() { Difettoso(() => Bloccato("bloccato difettoso")); }
+    static void P_B_file_sbloccato_in_tempo() { Sbloccato("sbloccato", false); }
+    static void P_B_file_sbloccato_robocopy_difettoso() { Difettoso(() => Sbloccato("sbloccato difettoso", false)); }
+    static void P_B_sposta_sbloccato_robocopy_difettoso() { Difettoso(() => Sbloccato("sposta difettoso", true)); }
+
+    static void P_B_annulla_durante_attesa_robocopy_difettoso()
     {
-        var o = Nuova("file bloccato");
+        Difettoso(() =>
+        {
+            var o = Nuova("annulla attesa");
+            o.Attesa = 30;
+            Scrivi(o.Origine + @"\a.txt", "a");
+            var t = Stopwatch.StartNew();
+            using (var c = new CancellationTokenSource())
+            using (new FileStream(o.Origine + @"\a.txt", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                c.CancelAfter(1500);
+                Uguale(Esito.Annullata, Copia(o, c.Token).Esito);
+            }
+            Vero(t.Elapsed.TotalSeconds < 15, "l'attesa si interrompe subito");
+        });
+    }
+
+    /// <summary>Vale solo per il Robocopy finto; con quello vero la prova resta uguale a quella normale.</summary>
+    static void Difettoso(Action prova)
+    {
+        Environment.SetEnvironmentVariable("FINTO_ERRORE2", "1");
+        try { prova(); } finally { Environment.SetEnvironmentVariable("FINTO_ERRORE2", null); }
+    }
+
+    static void Bloccato(string nome)
+    {
+        var o = Nuova(nome);
         Scrivi(o.Origine + @"\a.txt", "a"); Scrivi(o.Origine + @"\bloccato è.txt", "b"); Scrivi(o.Origine + @"\z\c.txt", "c");
         Riepilogo r;
         var t = Stopwatch.StartNew();
         using (new FileStream(o.Origine + @"\bloccato è.txt", FileMode.Open, FileAccess.ReadWrite, FileShare.None)) r = Copia(o);
+        Vero(t.Elapsed.TotalSeconds > 1.8, "fa i 2 tentativi richiesti");
         Vero(t.Elapsed.TotalSeconds < 25, "si arrende dopo i tentativi, non riprova all'infinito");
         Uguale(Esito.ConErrori, r.Esito);
         Uguale(1, r.Falliti.Count, "falliti");
@@ -264,19 +298,26 @@ static class Prove
         Uguale(2L, r.FileCopiati, "gli altri sono copiati");
     }
 
-    static void P_B_file_sbloccato_in_tempo()
+    static void Sbloccato(string nome, bool sposta)
     {
-        var o = Nuova("sbloccato");
+        var o = Nuova(nome);
         o.Tentativi = 5;
-        Scrivi(o.Origine + @"\a.txt", "a");
-        var blocco = new FileStream(o.Origine + @"\a.txt", FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        o.Sposta = sposta;
+        string f = o.Origine + @"\sotto cartella\a è (1).txt";
+        Scrivi(f, "abc"); Scrivi(o.Origine + @"\altro.txt", "altro");
+        var blocco = new FileStream(f, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         using (new Timer(_ => blocco.Dispose(), null, 1800, Timeout.Infinite))
         {
             var r = Copia(o);
             Uguale(Esito.Riuscita, r.Esito, r.Nota);
             Uguale(0, r.Falliti.Count, "falliti");
             Uguale(1, r.Recuperati, "recuperati");
+            Uguale(2L, r.FileCopiati, "copiati");
+            Uguale(8L, r.ByteCopiati, "byte");
         }
+        Uguale("abc", File.ReadAllText(o.Destinazione + @"\sotto cartella\a è (1).txt"));
+        Uguale(!sposta, File.Exists(f), "file nell'origine");
+        Uguale(0, Interruzione.Leggi(Registri(o)).Count, "appunti rimasti");
     }
 
     static void P_C_solo_piu_recenti_e_sposta()

@@ -16,26 +16,30 @@ static class Finto
     static readonly long[,] T = new long[3, 6];
     static int _r = 1000000, _w = 30, _lento;
     static StreamWriter _log;
-    static string _da, _a;
+    static string _da, _a, _solo;
+    // Imita le versioni di Robocopy che danno errore 2 per un file in uso e non riprovano.
+    static readonly bool Difettoso = Environment.GetEnvironmentVariable("FINTO_ERRORE2") == "1";
 
     static int Main(string[] args)
     {
-        List<string> elenco = null; string log = null;
+        List<string> elenco = null; string log = null; bool accoda = false;
         foreach (string x in args.Skip(2))
         {
+            if (x == args[2] && !x.StartsWith("/")) { _solo = x; continue; }
             if (!x.StartsWith("/")) { if (elenco == null) { Console.WriteLine("ERRORE : parametro non valido: " + x); return 16; } elenco.Add(x); continue; }
             elenco = null;
             string u = x.ToUpperInvariant();
             if (u == "/XF") elenco = Xf; else if (u == "/XD") elenco = Xd;
             else if (u.StartsWith("/R:")) _r = int.Parse(x.Substring(3));
             else if (u.StartsWith("/W:")) _w = int.Parse(x.Substring(3));
+            else if (u.StartsWith("/UNILOG+:")) { log = x.Substring(9); accoda = true; }
             else if (u.StartsWith("/UNILOG:")) log = x.Substring(8);
             else Op.Add(u);
         }
         int.TryParse(Environment.GetEnvironmentVariable("FINTO_LENTO"), out _lento);
         _da = args[0]; _a = args[1];
         if (_da.Length == 2) { Console.WriteLine("ERRORE : " + _da + " indica la cartella corrente"); return 16; }
-        using (_log = new StreamWriter(new FileStream(log, FileMode.Create, FileAccess.Write, FileShare.Read), new UnicodeEncoding(false, true)) { AutoFlush = true })
+        using (_log = new StreamWriter(new FileStream(log, accoda ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.Read), new UnicodeEncoding(false, true)) { AutoFlush = true })
         {
             if (!Directory.Exists(_da)) { Errore(2, "Accesso alla directory di origine in corso", _da.TrimEnd('\\') + "\\"); return 16; }
             Cartella(_da, _a);
@@ -66,7 +70,7 @@ static class Finto
         bool elenco = Op.Contains("/L");
         if (File.Exists(a)) { T[0, 3]++; return; }
         if (!Directory.Exists(a) && !elenco) { Directory.CreateDirectory(a); T[0, 1]++; }
-        foreach (string f in Directory.GetFiles(da)) FileSingolo(f, Path.Combine(a, Path.GetFileName(f)), elenco);
+        foreach (string f in Directory.GetFiles(da, _solo ?? "*")) FileSingolo(f, Path.Combine(a, Path.GetFileName(f)), elenco);
         if (!Op.Contains("/E")) return;
         foreach (string d in Directory.GetDirectories(da))
         {
@@ -115,8 +119,8 @@ static class Finto
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                Errore(e is IOException ? 32 : 5, "Copia del file in corso", da);
-                if (t >= _r) { _log.WriteLine("ERRORE: SUPERATO IL LIMITE DEI TENTATIVI.\r\n"); T[1, 4]++; T[2, 4] += lung; return; }
+                Errore(e is IOException ? Difettoso ? 2 : 32 : 5, "Copia del file in corso", da);
+                if (t >= _r || Difettoso) { _log.WriteLine("ERRORE: SUPERATO IL LIMITE DEI TENTATIVI.\r\n"); T[1, 4]++; T[2, 4] += lung; return; }
                 _log.WriteLine("In attesa di " + _w + " secondi... Nuovo tentativo in corso...");
                 Thread.Sleep(_w * 1000);
             }

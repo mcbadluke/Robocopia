@@ -20,6 +20,7 @@ namespace Robocopia.Motore
         public static List<string> Argomenti(OpzioniCopia o, bool soloElenco)
         {
             var a = new List<string> { o.Origine, o.Destinazione };
+            if (o.SoloFile != null) a.Add(o.SoloFile);
             if (o.Sottocartelle) a.Add("/E");
             if (o.SaltaGiunzioni) a.Add("/XJ");
             // In anteprima non si copia nulla: riprovare farebbe solo perdere tempo.
@@ -52,13 +53,13 @@ namespace Robocopia.Motore
         /// dimensioni in byte, percorsi completi, niente descrizioni tradotte.
         /// /XX toglie dall'elenco i file presenti solo nella destinazione, che non vengono mai toccati.
         /// </summary>
-        public static List<string> ArgomentiConRegistro(OpzioniCopia o, bool soloElenco, string registro)
+        public static List<string> ArgomentiConRegistro(OpzioniCopia o, bool soloElenco, string registro, bool accoda = false)
         {
             var a = Argomenti(o, soloElenco);
             // Il registro è aperto durante la copia: se sta dentro l'origine va escluso o risulterebbe "in uso".
             string cartella = Path.GetDirectoryName(registro);
             if (Percorsi.Contiene(o.Origine, cartella)) { a.Add("/XD"); a.Add(cartella); }
-            a.AddRange(new[] { "/XX", "/BYTES", "/FP", "/NDL", "/NC", "/NJH", "/UNILOG:" + registro });
+            a.AddRange(new[] { "/XX", "/BYTES", "/FP", "/NDL", "/NC", "/NJH", (accoda ? "/UNILOG+:" : "/UNILOG:") + registro });
             return a;
         }
 

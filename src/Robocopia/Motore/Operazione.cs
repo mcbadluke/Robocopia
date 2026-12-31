@@ -75,6 +75,9 @@ namespace Robocopia.Motore
             public bool Annullato;
             public string Uscita;
             public LettoreRegistro Registro;
+            /// <summary>File che Robocopy aveva abbandonato e che sono riusciti con i tentativi fatti da Robocopia.</summary>
+            public int Ripresi;
+            public long ByteRipresi;
         }
 
         public static Anteprima Analizza(OpzioniCopia o, string cartellaRegistri, Action<Avanzamento> progresso, CancellationToken annulla)
@@ -153,6 +156,7 @@ namespace Robocopia.Motore
             foreach (string f in rimastiAMeta ?? new string[0]) Interruzione.SegnaDaRicopiare(f);
             Interruzione appunto = Interruzione.Inizia(cartellaRegistri, o.Destinazione, registro);
             Risultato r = Esegui(o, false, registro, null, progresso, annulla);
+            RiprovaAbbandonati(o, r, registro, annulla);
             orologio.Stop();
             if (r.Annullato || r.Codice < 0 || r.Codice > 16)
             {
@@ -171,8 +175,75 @@ namespace Robocopia.Motore
             return s;
         }
 
+        /// <summary>
+        /// Alcune versioni di Robocopy (per esempio 10.0.20348.3451 e 10.0.26100.7309) danno per "non trovato", errore 2,
+        /// un file in uso e lo abbandonano senza riprovare. I tentativi mancanti li fa Robocopia, un file alla volta:
+        /// aspetta come chiesto dall'utente e richiama Robocopy solo quando il file si può leggere.
+        /// </summary>
+        static void RiprovaAbbandonati(OpzioniCopia o, Risultato r, string registro, CancellationToken annulla)
+        {
+            if (r.Annullato || r.Codice < 8 || r.Codice >= 16) return;
+            // Un nome che comincia con "-" potrebbe essere letto da Robocopy come un'opzione.
+            List<string> restano = r.Registro.Errori.Where(e => e.Codice == NonTrovato && e.Percorso != null)
+                .GroupBy(e => e.Percorso, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() <= o.Tentativi && Percorsi.Contiene(o.Origine, g.Key) && !Path.GetFileName(g.Key).StartsWith("-")
+                    && File.Exists(Percorsi.Esteso(g.Key)) && !Completato(o, g.Key))
+                .Select(g => g.Key).ToList();
+            for (int t = 0; t < o.Tentativi && restano.Count > 0; t++)
+            {
+                if (annulla.WaitHandle.WaitOne(TimeSpan.FromSeconds(o.Attesa))) { r.Annullato = true; return; }
+                foreach (string p in restano.ToList())
+                {
+                    if (annulla.IsCancellationRequested) { r.Annullato = true; return; }
+                    if (ErroreDiLettura(p) != 0) continue;
+                    long dimensione = new FileInfo(Percorsi.Esteso(p)).Length;
+                    var uno = new OpzioniCopia
+                    {
+                        Origine = Path.GetDirectoryName(p), Destinazione = Path.GetDirectoryName(InDestinazione(o, p)), SoloFile = Path.GetFileName(p),
+                        Sottocartelle = false, SaltaGiunzioni = o.SaltaGiunzioni, SoloPiuRecenti = o.SoloPiuRecenti, Sposta = o.Sposta,
+                        EscludiFileSistema = false, Tentativi = 0, Attesa = 0,
+                    };
+                    Risultato esito = Esegui(uno, false, registro, null, null, annulla, true);
+                    if (esito.Annullato)
+                    {
+                        r.Annullato = true;
+                        r.Registro.Ultimi.Enqueue(p);
+                        return;
+                    }
+                    if (!Completato(o, p)) continue;
+                    restano.Remove(p);
+                    r.Ripresi++;
+                    r.ByteRipresi += dimensione;
+                }
+            }
+        }
+
+        const int NonTrovato = 2;
+
+        /// <summary>Codice di errore di Windows che si ottiene aprendo il file, 0 se si apre.</summary>
+        static int ErroreDiLettura(string file)
+        {
+            try
+            {
+                using (new FileStream(Percorsi.Esteso(file), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) return 0;
+            }
+            catch (IOException e) { return e.HResult & 0xFFFF; }
+            catch (UnauthorizedAccessException) { return 5; }
+        }
+
+        /// <summary>Se Robocopy dice "non trovato" per un file dell'origine che c'è, il motivo vero è quello che si ottiene aprendolo.</summary>
+        static string Motivo(OpzioniCopia o, string percorso, int codice)
+        {
+            if (codice == NonTrovato && Percorsi.Contiene(o.Origine, percorso) && File.Exists(Percorsi.Esteso(percorso)))
+            {
+                int vero = ErroreDiLettura(percorso);
+                if (vero != 0) codice = vero;
+            }
+            return Motivi.Testo(codice);
+        }
+
         static Risultato Esegui(OpzioniCopia o, bool soloElenco, string registro, Action<LettoreRegistro> prepara,
-            Action<Avanzamento> progresso, CancellationToken annulla)
+            Action<Avanzamento> progresso, CancellationToken annulla, bool accoda = false)
         {
             var lettore = new LettoreRegistro(o.Parallelo && !soloElenco);
             if (prepara != null) prepara(lettore);
@@ -184,7 +255,7 @@ namespace Robocopia.Motore
             };
             var info = new ProcessStartInfo(ComandoRobocopy.Eseguibile)
             {
-                Arguments = ComandoRobocopy.RigaDiComando(ComandoRobocopy.ArgomentiConRegistro(o, soloElenco, registro)),
+                Arguments = ComandoRobocopy.RigaDiComando(ComandoRobocopy.ArgomentiConRegistro(o, soloElenco, registro, accoda)),
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
@@ -192,7 +263,7 @@ namespace Robocopia.Motore
                 WorkingDirectory = Environment.SystemDirectory,
             };
             using (var processo = new Process { StartInfo = info })
-            using (var coda = new CodaRegistro(registro))
+            using (var coda = new CodaRegistro(registro, accoda ? new FileInfo(registro).Length : 0))
             {
                 processo.OutputDataReceived += raccogli;
                 processo.ErrorDataReceived += raccogli;
@@ -234,7 +305,7 @@ namespace Robocopia.Motore
             foreach (var g in l.Errori.Where(e => e.Percorso != null).GroupBy(e => e.Percorso, StringComparer.OrdinalIgnoreCase))
             {
                 if ((erroriDichiarati || o.Sposta) && !Completato(o, g.Key))
-                    s.Falliti.Add(new Fallito { Percorso = g.Key, Motivo = Motivi.Testo(g.Last().Codice) });
+                    s.Falliti.Add(new Fallito { Percorso = g.Key, Motivo = Motivo(o, g.Key, g.Last().Codice) });
                 else
                     s.Recuperati++;
             }
@@ -244,9 +315,9 @@ namespace Robocopia.Motore
 
             if (tabella)
             {
-                s.FileCopiati = l.Totali[1][1];
+                s.FileCopiati = l.Totali[1][1] + r.Ripresi;
                 s.FileSaltati = l.Totali[1][2];
-                s.ByteCopiati = l.Totali[2][1];
+                s.ByteCopiati = l.Totali[2][1] + r.ByteRipresi;
             }
             else
             {
@@ -255,24 +326,27 @@ namespace Robocopia.Motore
             }
 
             long conflitti = tabella ? l.Totali[0][3] + l.Totali[1][3] : 0;
-            long nonCopiati = tabella ? l.Totali[0][4] + l.Totali[1][4] : 0;
+            long nonCopiati = tabella ? l.Totali[0][4] + l.Totali[1][4] - r.Ripresi : 0;
+            // Se i file abbandonati da Robocopy sono poi riusciti tutti, il suo codice di errore non vale più.
+            int codice = r.Codice;
+            if (r.Ripresi > 0 && tabella && nonCopiati <= 0 && s.Falliti.Count == 0) codice &= ~8;
             if (r.Annullato)
             {
                 s.Esito = Esito.Annullata;
                 if (o.Parallelo) s.Nota = Lingua.T("rc.parallelo");
             }
-            else if (r.Codice < 0 || r.Codice >= 16)
+            else if (codice < 0 || codice >= 16)
             {
                 s.Esito = Esito.NonRiuscita;
                 s.Nota = Dettaglio(r);
             }
-            else if (r.Codice >= 8 || s.Falliti.Count > 0)
+            else if (codice >= 8 || s.Falliti.Count > 0)
             {
                 s.Esito = Esito.ConErrori;
                 if (s.Falliti.Count == 0 || nonCopiati > s.Falliti.Count)
                     s.Nota = Lingua.N("rc.non.copiati", Math.Max(1, nonCopiati));
             }
-            else if ((r.Codice & 4) != 0 || conflitti > 0)
+            else if ((codice & 4) != 0 || conflitti > 0)
             {
                 s.Esito = Esito.ConErrori;
                 s.Nota = Lingua.T("rc.conflitto");
@@ -368,12 +442,13 @@ namespace Robocopia.Motore
     sealed class CodaRegistro : IDisposable
     {
         readonly string _file;
+        readonly long _inizio;
         FileStream _flusso;
         Decoder _decoder;
         readonly byte[] _byte = new byte[65536];
         readonly char[] _caratteri = new char[65537];
 
-        public CodaRegistro(string file) { _file = file; }
+        public CodaRegistro(string file, long inizio) { _file = file; _inizio = inizio; }
 
         public bool Leggi(LettoreRegistro lettore)
         {
@@ -382,6 +457,7 @@ namespace Robocopia.Motore
                 if (!File.Exists(_file)) return false;
                 try { _flusso = new FileStream(_file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
                 catch (IOException) { return false; }
+                _flusso.Position = _inizio;
             }
             bool letto = false;
             int n;
