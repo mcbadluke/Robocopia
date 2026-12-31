@@ -1,93 +1,67 @@
 # Robocopia
 
-[English](README.en.md)
+[Italiano](README.it.md)
 
-Interfaccia grafica per Robocopy, per Windows 11, in italiano, inglese, spagnolo, francese e tedesco. Si può installare oppure usare senza installazione: è un solo file, `Robocopia.exe`.
+A graphical interface for Robocopy on Windows 11, in English, Italian, Spanish, French and German. Install it, or run it without installing: it is a single file, `Robocopia.exe`.
 
-![Robocopia con tema chiaro e scuro](docs/robocopia.png)
+![Robocopia](docs/robocopia-en.png)
 
-## Scarica
+## Download
 
-Dalla [pagina delle versioni](https://github.com/mcbadluke/Robocopia/releases/latest) scegli uno dei due file. Il programma è lo stesso.
+Pick one of the two files on the [releases page](https://github.com/mcbadluke/Robocopia/releases/latest). The program is the same.
 
-- **`Robocopia-…-Setup.exe`** lo installa in `C:\Program Files\Robocopia`, lo aggiunge al menu Start e crea il disinstallatore. Chiede i diritti di amministratore.
-- **`Robocopia-….zip`** non installa nulla e non chiede diritti di amministratore: estrai tutto e apri `Robocopia.exe`.
+- **`Robocopia-…-Setup.exe`** installs it in `C:\Program Files\Robocopia`, adds it to the Start menu and creates an uninstaller. It asks for administrator rights.
+- **`Robocopia-….zip`** installs nothing and needs no administrator rights: extract everything and open `Robocopia.exe`.
 
-## Uso
+The program is not signed, so Windows may show "Windows protected your PC" the first time. Choose *More info*, then *Run anyway*.
 
-1. Scegli o trascina origine e destinazione. Con **Copia anche la cartella** attivo, `C:\Foto` copiata in `D:\Backup` finisce in `D:\Backup\Foto`; se lo disattivi, il contenuto finisce direttamente in `D:\Backup`. Sotto l'interruttore leggi dove finiranno i file.
-2. Premi **Anteprima** per vedere che cosa succederebbe senza toccare alcun file.
-3. Premi **Avvia copia**. Puoi annullare in ogni momento: ripetendo la copia si riparte dai file mancanti, e quello rimasto a metà viene rifatto da capo.
-4. Alla fine il riepilogo elenca i file non riusciti, con il motivo.
+## How to use it
 
-Il programma non è firmato: al primo avvio Windows può mostrare "PC protetto da Windows". Scegli *Ulteriori informazioni*, poi *Esegui comunque*.
+1. Choose or drop the source and destination. With **Copy the folder itself** on, `C:\Photos` copied to `D:\Backup` ends up in `D:\Backup\Photos`; with it off, the contents go directly into `D:\Backup`.
+2. **Preview** shows what would happen without touching any file.
+3. **Start copy** begins. You can cancel at any time: run the copy again to continue with the missing files, and a half-copied file is redone from scratch.
+4. The final summary lists the files that failed, and why.
 
-## Lingua
+## Language
 
-Al primo avvio Robocopia usa la lingua di Windows, o l'inglese se non è tra le cinque disponibili. Si cambia dal pulsante con il mappamondo, in basso; cambia anche la voce del tasto destro. Il registro delle copie lo scrive Robocopy, nella lingua di Windows; lo stesso vale per il testo degli errori di Windows meno comuni.
+On first run Robocopia uses the Windows language, or English if it is not one of the five. Change it with the globe button at the bottom; the right-click entry changes too. Copy logs are written by Robocopy in the Windows language, and so is the text of less common Windows errors.
 
-## Impostazioni predefinite
+## Default options
 
-| Opzione | Significato |
+| Option | Meaning |
 |---|---|
-| `/E` | include le sottocartelle, anche vuote |
-| `/XJ` | salta junction e collegamenti simbolici |
-| `/R:2 /W:2` | dopo un errore riprova 2 volte, aspettando 2 secondi |
-| `/XF Thumbs.db desktop.ini` | esclude i file di servizio di Windows (si può disattivare) |
+| `/E` | includes subfolders, even empty ones |
+| `/XJ` | skips junctions and symbolic links |
+| `/R:2 /W:2` | after an error, retries twice, waiting 2 seconds |
+| `/XF Thumbs.db desktop.ini` | excludes Windows housekeeping files (can be turned off) |
 
-Queste opzioni si cambiano dalla finestra. Se attivi le altre voci si aggiungono:
+You can change these in the window. The other switches add: `/XO /FFT` (only newer files), `/MOV` (move), `/MT:8 /NP` (8 files at a time), `/XD` and `/XF` (exclusions). **More options** shows the resulting command. File contents, attributes and dates are copied, **not access permissions**.
 
-| Voce | Opzioni |
-|---|---|
-| Solo più recenti | `/XO /FFT` |
-| Sposta invece di copiare | `/MOV` |
-| Copia 8 file alla volta | `/MT:8 /NP` |
-| Altre cartelle o altri file da escludere | `/XD`, `/XF` |
+## Safeguards
 
-Se l'origine è un disco intero vengono escluse anche `System Volume Information` e `$RECYCLE.BIN`.
+- **Nothing is ever deleted from the destination.** The Robocopy options that do so (`/MIR` and `/PURGE`) are not available, and are rejected even if typed into the text fields.
+- **Files are deleted from the source only if you choose "Move instead of copy"**, and only once copied. You have to turn it on and confirm it every time. Folders stay in the source, even if empty.
+- If the destination has files newer than the originals, it tells you before overwriting them and offers to keep them.
+- It refuses a destination that is the source itself or is inside it.
+- The PC shuts down only if the copy finishes without errors, after 60 seconds in which you can cancel.
 
-In **Altre opzioni** vedi il comando corrispondente alle tue scelte. All'avvio Robocopia aggiunge le opzioni che servono a leggere il registro (`/XX /BYTES /FP /NDL /NC /NJH /UNILOG`) e, se il registro si trova dentro l'origine, ne esclude la cartella. L'anteprima usa `/L`, che elenca senza copiare.
+## Right-click menu
 
-Come fa Robocopy se non si chiede altro, vengono copiati contenuto, attributi e date dei file, **non i permessi** di accesso.
+Add or remove it under **More options**. It appears on folders, drives and folder backgrounds, for the current user only. In Windows 11 it is under **Show more options** (Shift+F10).
 
-Tema chiaro o scuro, colore principale e contrasto elevato seguono le impostazioni di Windows.
+## Uninstall
 
-## Protezioni
+- **Installed:** *Settings → Apps → Installed apps → Robocopia → Uninstall*. This also removes the right-click entry.
+- **From the zip:** remove the right-click entry under **More options**, then delete `Robocopia.exe`.
 
-- **Niente viene mai cancellato dalla destinazione.** Le opzioni di Robocopy che lo fanno (`/MIR` e `/PURGE`) non ci sono, e vengono rifiutate anche se scritte nei campi di testo.
-- **Dall'origine si elimina solo se scegli "Sposta invece di copiare"**, e solo i file già copiati. Va attivato e confermato ogni volta. La struttura delle cartelle resta nell'origine, anche se vuota: Robocopia usa `/MOV`, che sposta i file, e non `/MOVE`, che elimina anche le cartelle.
-- Se in destinazione ci sono file più recenti degli originali, lo segnala prima di sovrascriverli e propone di conservarli.
-- Rifiuta una destinazione che coincide con l'origine o ne fa parte.
-- Il PC si spegne solo se la copia finisce senza errori, dopo 60 secondi in cui si può annullare.
+Either way, settings and the last 30 logs stay in `%LOCALAPPDATA%\Robocopia`: you can delete that folder yourself.
 
-## Menu del tasto destro
+## Translations
 
-Si aggiunge e si toglie da **Altre opzioni**, oppure con `Robocopia.exe --installa-menu` e `Robocopia.exe --rimuovi-menu`. Compare su cartelle, dischi e sfondo di una cartella, solo per l'utente corrente. In Windows 11 la voce è sotto **Mostra altre opzioni** (Maiusc+F10). Se usi lo zip, metti prima il programma nella sua posizione definitiva: se lo sposti, riaprilo e premi **Aggiorna**.
+All texts are in `src/Robocopia/Motore/Testi.cs`, with the five languages side by side. Corrections are welcome. The source code is commented in Italian.
 
-## Disinstallazione
+## Origin and license
 
-- **Installato:** *Impostazioni → App → App installate → Robocopia → Disinstalla*. Toglie anche la voce del tasto destro.
-- **Dallo zip:** togli la voce del tasto destro da **Altre opzioni** ed elimina `Robocopia.exe`.
+Inspired by [CopyFolderTool](https://github.com/biteworks/CopyFolderTool) by biteworks (MIT license), from which it takes the idea and the options; the code has been rewritten. MIT license, see [LICENSE](LICENSE).
 
-In entrambi i casi impostazioni e ultimi 30 registri restano in `%LOCALAPPDATA%\Robocopia`: puoi eliminare la cartella a mano.
-
-## Per chi sviluppa
-
-Serve .NET SDK (provato con la versione 10).
-
-```
-dotnet build src/Robocopia -c Release
-dotnet run --project prove/Robocopia.Prove -c Release
-```
-
-Per creare l'installatore, dopo aver compilato, serve [NSIS](https://nsis.sourceforge.io) 3: `makensis installatore/robocopia.nsi`. Il risultato è nella cartella `pacchetto`.
-
-Tutti i testi sono in `src/Robocopia/Motore/Testi.cs`, con le cinque lingue affiancate: correzioni alle traduzioni sono benvenute.
-
-Le prove usano solo una cartella nuova dentro `%TEMP%`, una chiave di registro propria e una lettera di disco virtuale libera; alla fine eliminano tutto. Richiedono circa 1 GB libero. La versione 1.1.1 superava su Windows 11 in italiano tutte le 23 prove di allora. `prove/RobocopyFinto` imita Robocopy per lavorare su Linux con Wine: non va distribuito e non sostituisce le prove su Windows.
-
-## Origine e licenza
-
-Ispirato a [CopyFolderTool](https://github.com/biteworks/CopyFolderTool) di biteworks (licenza MIT), da cui riprende l'idea e le opzioni; il codice è stato riscritto. Licenza MIT, vedi [LICENSE](LICENSE).
-
-Il carattere incluso è [Kode Mono](https://github.com/isaozler/kode-mono), con licenza [SIL Open Font License 1.1](src/Robocopia/Caratteri/LICENZA-KodeMono.txt).
+The included font is [Kode Mono](https://github.com/isaozler/kode-mono), under the [SIL Open Font License 1.1](src/Robocopia/Caratteri/LICENZA-KodeMono.txt).
