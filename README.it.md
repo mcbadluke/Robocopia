@@ -57,6 +57,7 @@ Tema chiaro o scuro, colore principale e contrasto elevato seguono le impostazio
 - **Niente viene mai cancellato dalla destinazione.** Le opzioni di Robocopy che lo fanno (`/MIR` e `/PURGE`) non ci sono, e vengono rifiutate anche se scritte nei campi di testo.
 - **Dall'origine si elimina solo se scegli "Sposta invece di copiare"**, e solo i file già copiati. Va attivato e confermato ogni volta. La struttura delle cartelle resta nell'origine, anche se vuota: Robocopia usa `/MOV`, che sposta i file, e non `/MOVE`, che elimina anche le cartelle.
 - Se in destinazione ci sono file più recenti degli originali, lo segnala prima di sovrascriverli e propone di conservarli.
+- Se un file è in uso riprova, anche con le versioni di Robocopy che per un difetto lo darebbero per "non trovato" e lo abbandonerebbero.
 - Rifiuta una destinazione che coincide con l'origine o ne fa parte.
 - Il PC si spegne solo se la copia finisce senza errori, dopo 60 secondi in cui si può annullare.
 
@@ -84,7 +85,7 @@ Per creare l'installatore, dopo aver compilato, serve [NSIS](https://nsis.source
 
 Tutti i testi sono in `src/Robocopia/Motore/Testi.cs`, con le cinque lingue affiancate: correzioni alle traduzioni sono benvenute.
 
-Le prove usano solo una cartella nuova dentro `%TEMP%`, una chiave di registro propria e una lettera di disco virtuale libera; alla fine eliminano tutto. Richiedono circa 1 GB libero. La versione 1.1.1 superava su Windows 11 in italiano tutte le 23 prove di allora. `prove/RobocopyFinto` imita Robocopy per lavorare su Linux con Wine: non va distribuito e non sostituisce le prove su Windows.
+Le prove usano solo una cartella nuova dentro `%TEMP%`, una chiave di registro propria e una lettera di disco virtuale libera; alla fine eliminano tutto. Richiedono circa 1 GB libero. La versione 1.2.1 supera tutte e 28 le prove su Windows 11 25H2; su Windows Server 2022 e 2025 ne supera 26 e ne salta 2, perché lì la copia finisce prima di poterla annullare. `prove/RobocopyFinto` imita Robocopy per lavorare su Linux con Wine: non va distribuito e non sostituisce le prove su Windows.
 
 ## Origine e licenza
 

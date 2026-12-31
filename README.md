@@ -42,6 +42,7 @@ You can change these in the window. The other switches add: `/XO /FFT` (only new
 - **Nothing is ever deleted from the destination.** The Robocopy options that do so (`/MIR` and `/PURGE`) are not available, and are rejected even if typed into the text fields.
 - **Files are deleted from the source only if you choose "Move instead of copy"**, and only once copied. You have to turn it on and confirm it every time. Folders stay in the source, even if empty.
 - If the destination has files newer than the originals, it tells you before overwriting them and offers to keep them.
+- If a file is in use it retries, even with the versions of Robocopy that, due to a bug, would report it as "not found" and give up.
 - It refuses a destination that is the source itself or is inside it.
 - The PC shuts down only if the copy finishes without errors, after 60 seconds in which you can cancel.
 
